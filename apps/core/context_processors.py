@@ -1,0 +1,15 @@
+from django.conf import settings
+
+def dealership_info(request):
+    """
+    Context processor para proveer datos de contacto y configuración de la concesionaria
+    a todos los templates del sitio.
+    """
+    return {
+        'DEALERSHIP_NAME': getattr(settings, 'DEALERSHIP_NAME', 'Germán Automotores'),
+        'DEALERSHIP_CITY': getattr(settings, 'DEALERSHIP_CITY', 'Río Cuarto, Córdoba'),
+        'DEALERSHIP_ADDRESS': getattr(settings, 'DEALERSHIP_ADDRESS', 'Av. Principal 1234, Río Cuarto, Córdoba'),
+        'DEALERSHIP_WHATSAPP': getattr(settings, 'DEALERSHIP_WHATSAPP', '5493584156833'),
+        'DEALERSHIP_CURRENCY': getattr(settings, 'DEALERSHIP_CURRENCY', 'ARS'),
+        'DEALERSHIP_CURRENCY_SYMBOL': getattr(settings, 'DEALERSHIP_CURRENCY_SYMBOL', '$'),
+    }

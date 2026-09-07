@@ -1,0 +1,781 @@
+/* ==========================================================================
+   Germán Automotores - Modern Corporate Showroom Design System
+   ========================================================================== */
+
+:root {
+    /* Brand Color Palette */
+    --font-primary: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --bg-page: #f8fafc; /* Slate 50 */
+    --bg-surface: #ffffff;
+    --bg-surface-subtle: #f1f5f9; /* Slate 100 */
+    
+    /* Slate & Navy Shades */
+    --slate-900: #0f172a;
+    --slate-800: #1e293b;
+    --slate-700: #334155;
+    --slate-600: #475569;
+    --slate-500: #64748b;
+    --slate-400: #94a3b8;
+    --slate-300: #cbd5e1;
+    --slate-200: #e2e8f0;
+    --slate-100: #f1f5f9;
+
+    /* Corporate Accent & Action Colors */
+    --brand-blue: #2563eb;
+    --brand-blue-hover: #1d4ed8;
+    --brand-blue-light: #eff6ff;
+    
+    --accent-emerald: #10b981;
+    --accent-emerald-dark: #059669;
+    --accent-emerald-light: #ecfdf5;
+
+    --accent-amber: #f59e0b;
+    --accent-amber-light: #fffbeb;
+
+    /* Shadows */
+    --shadow-subtle: 0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 1px 2px -1px rgba(0, 0, 0, 0.04);
+    --shadow-card: 0 4px 6px -1px rgba(15, 23, 42, 0.05), 0 2px 4px -2px rgba(15, 23, 42, 0.04);
+    --shadow-hover: 0 20px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+    --shadow-modal: 0 25px 50px -12px rgba(15, 23, 42, 0.25);
+    --shadow-emerald: 0 10px 20px -3px rgba(16, 185, 129, 0.25);
+    
+    /* Border Radius */
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 24px;
+}
+
+/* Base resets & typography */
+body {
+    font-family: var(--font-primary);
+    background-color: var(--bg-page);
+    color: var(--slate-800);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+}
+
+h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-primary);
+    color: var(--slate-900);
+    letter-spacing: -0.025em;
+    font-weight: 700;
+}
+
+/* ==========================================================================
+   Header & Navigation (Clean Corporate White/Glass Look)
+   ========================================================================== */
+
+.site-topbar {
+    background: #0f172a;
+    color: #94a3b8;
+    font-size: 0.8125rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.site-topbar a {
+    color: #cbd5e1;
+    transition: color 0.15s ease;
+}
+
+.site-topbar a:hover {
+    color: #ffffff;
+}
+
+.site-navbar {
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--slate-200);
+    transition: all 0.2s ease;
+    padding: 0.875rem 0;
+}
+
+.site-navbar.scrolled {
+    box-shadow: var(--shadow-card);
+}
+
+.brand-logo-text {
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    color: var(--slate-900);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.brand-pill-tag {
+    background: var(--brand-blue);
+    color: #ffffff;
+    font-size: 0.65rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 0.2rem 0.55rem;
+    border-radius: 4px;
+    vertical-align: middle;
+}
+
+.site-navbar .nav-link {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--slate-600);
+    padding: 0.5rem 0.875rem;
+    border-radius: var(--radius-sm);
+    transition: all 0.15s ease;
+}
+
+.site-navbar .nav-link:hover {
+    color: var(--brand-blue);
+    background-color: var(--brand-blue-light);
+}
+
+.site-navbar .nav-link.active {
+    color: var(--brand-blue);
+    background-color: var(--brand-blue-light);
+}
+
+/* Header WhatsApp CTA button */
+.btn-nav-whatsapp {
+    background-color: var(--accent-emerald);
+    color: #ffffff !important;
+    font-weight: 700;
+    font-size: 0.875rem;
+    padding: 0.55rem 1.15rem;
+    border-radius: 50px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.2);
+    transition: all 0.2s ease;
+    border: none;
+}
+
+.btn-nav-whatsapp:hover {
+    background-color: var(--accent-emerald-dark);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+}
+
+/* ==========================================================================
+   Hero Section & Search Bar
+   ========================================================================== */
+
+.showroom-hero {
+    background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+    border-bottom: 1px solid var(--slate-200);
+    padding: 3.5rem 0 3rem 0;
+    position: relative;
+}
+
+.hero-title {
+    font-size: clamp(2rem, 4vw, 3.25rem);
+    font-weight: 800;
+    line-height: 1.15;
+    color: var(--slate-900);
+    letter-spacing: -0.035em;
+}
+
+.hero-subtitle {
+    font-size: 1.125rem;
+    color: var(--slate-600);
+    line-height: 1.6;
+}
+
+/* Floating Search Widget */
+.hero-search-box {
+    background: #ffffff;
+    border: 1px solid var(--slate-200);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 12px 30px -5px rgba(15, 23, 42, 0.08);
+    padding: 1.75rem;
+}
+
+.form-control-corporate, .form-select-corporate {
+    background-color: #f8fafc;
+    border: 1px solid var(--slate-200);
+    border-radius: var(--radius-sm);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--slate-800);
+    padding: 0.65rem 0.85rem;
+    transition: all 0.15s ease;
+}
+
+.form-control-corporate:focus, .form-select-corporate:focus {
+    background-color: #ffffff;
+    border-color: var(--brand-blue);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    outline: none;
+}
+
+/* ==========================================================================
+   Vehicle Card - Digital Showroom Style
+   ========================================================================== */
+
+.vehicle-card-corporate {
+    background: #ffffff;
+    border: 1px solid var(--slate-200);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    box-shadow: var(--shadow-card);
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
+    position: relative;
+}
+
+.vehicle-card-corporate:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--shadow-hover);
+    border-color: var(--slate-300);
+}
+
+/* 16:10 Aspect Ratio Image Container */
+.card-media-wrapper {
+    position: relative;
+    width: 100%;
+    height: 225px;
+    background-color: #0f172a;
+    overflow: hidden;
+}
+
+.card-media-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.vehicle-card-corporate:hover .card-media-img {
+    transform: scale(1.05);
+}
+
+/* Gradient overlay at bottom of image for badge legibility */
+.card-media-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.3) 0%, transparent 40%, rgba(15, 23, 42, 0.7) 100%);
+    pointer-events: none;
+}
+
+/* Floating Status & Year Badges */
+.card-badge-top-left {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    display: flex;
+    gap: 6px;
+    z-index: 2;
+}
+
+.card-badge-top-right {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 2;
+}
+
+.badge-status-available {
+    background: rgba(16, 185, 129, 0.92);
+    backdrop-filter: blur(6px);
+    color: #ffffff;
+    font-size: 0.725rem;
+    font-weight: 700;
+    padding: 0.3rem 0.65rem;
+    border-radius: 50px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+
+.pulse-dot {
+    width: 6px;
+    height: 6px;
+    background-color: #ffffff;
+    border-radius: 50%;
+    display: inline-block;
+    animation: pulse-dot 1.8s infinite;
+}
+
+@keyframes pulse-dot {
+    0% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.85); }
+    100% { opacity: 1; transform: scale(1); }
+}
+
+.badge-status-reserved {
+    background: rgba(245, 158, 11, 0.95);
+    color: #ffffff;
+    font-size: 0.725rem;
+    font-weight: 700;
+    padding: 0.3rem 0.65rem;
+    border-radius: 50px;
+}
+
+.badge-year-pill {
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(6px);
+    color: var(--slate-900);
+    font-size: 0.75rem;
+    font-weight: 800;
+    padding: 0.3rem 0.65rem;
+    border-radius: 50px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+
+/* Card Body Content */
+.card-corporate-body {
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+}
+
+.card-brand-label {
+    font-size: 0.75rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--brand-blue);
+    margin-bottom: 0.25rem;
+}
+
+.card-vehicle-title {
+    font-size: 1.075rem;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--slate-900);
+    margin-bottom: 0.35rem;
+    transition: color 0.15s ease;
+}
+
+.card-vehicle-title a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.card-vehicle-title a:hover {
+    color: var(--brand-blue);
+}
+
+.card-vehicle-version {
+    font-size: 0.8125rem;
+    color: var(--slate-500);
+    margin-bottom: 1rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Key Specifications Grid inside Card */
+.card-specs-strip {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.5rem;
+    background-color: var(--bg-surface-subtle);
+    padding: 0.75rem;
+    border-radius: var(--radius-sm);
+    margin-bottom: 1.15rem;
+    border: 1px solid var(--slate-200);
+}
+
+.spec-strip-item {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--slate-700);
+}
+
+.spec-strip-item i {
+    color: var(--slate-400);
+    font-size: 0.95rem;
+}
+
+/* Card Price Section */
+.card-price-section {
+    margin-top: auto;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--slate-200);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 1rem;
+}
+
+.price-currency-tag {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--slate-500);
+    display: block;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.price-amount-corporate {
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--slate-900);
+    line-height: 1;
+}
+
+/* Card Button Actions */
+.card-actions-row {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.btn-detail-corporate {
+    background-color: var(--slate-900);
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 0.875rem;
+    padding: 0.65rem 1rem;
+    border-radius: var(--radius-sm);
+    text-align: center;
+    flex-grow: 1;
+    text-decoration: none;
+    transition: all 0.15s ease;
+    border: 1px solid transparent;
+}
+
+.btn-detail-corporate:hover {
+    background-color: var(--brand-blue);
+    color: #ffffff;
+}
+
+.btn-whatsapp-icon-corporate {
+    background-color: var(--accent-emerald-light);
+    color: var(--accent-emerald-dark);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    border-radius: var(--radius-sm);
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    text-decoration: none;
+    transition: all 0.15s ease;
+    flex-shrink: 0;
+}
+
+.btn-whatsapp-icon-corporate:hover {
+    background-color: var(--accent-emerald);
+    color: #ffffff;
+    border-color: var(--accent-emerald);
+}
+
+/* ==========================================================================
+   Catalog Filter Panel (Modern Sidebar / Topbar)
+   ========================================================================== */
+
+.filter-card-corporate {
+    background: #ffffff;
+    border: 1px solid var(--slate-200);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-card);
+    padding: 1.5rem;
+}
+
+.filter-card-title {
+    font-size: 1rem;
+    font-weight: 800;
+    color: var(--slate-900);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--slate-200);
+}
+
+.filter-group-label {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--slate-600);
+    margin-bottom: 0.45rem;
+    display: block;
+}
+
+.catalog-sort-bar {
+    background: #ffffff;
+    border: 1px solid var(--slate-200);
+    border-radius: var(--radius-md);
+    padding: 0.85rem 1.25rem;
+    box-shadow: var(--shadow-subtle);
+    margin-bottom: 1.5rem;
+}
+
+/* ==========================================================================
+   Vehicle Detail Page (High-End Digital Showroom)
+   ========================================================================== */
+
+.detail-stage-card {
+    background: #ffffff;
+    border: 1px solid var(--slate-200);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    box-shadow: var(--shadow-card);
+}
+
+.detail-carousel-container {
+    position: relative;
+    background-color: #090e17;
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+    overflow: hidden;
+}
+
+.detail-slide-img {
+    width: 100%;
+    height: 480px;
+    object-fit: cover;
+}
+
+@media (max-width: 768px) {
+    .detail-slide-img {
+        height: 320px;
+    }
+}
+
+/* Gallery Arrows */
+.detail-carousel-prev, .detail-carousel-next {
+    width: 60px;
+    height: 60px;
+    background: rgba(15, 23, 42, 0.7);
+    backdrop-filter: blur(8px);
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    z-index: 5;
+    opacity: 0.85;
+}
+
+.detail-carousel-prev { left: 18px; }
+.detail-carousel-next { right: 18px; }
+
+.detail-carousel-prev:hover, .detail-carousel-next:hover {
+    background: rgba(15, 23, 42, 0.95);
+    opacity: 1;
+    transform: translateY(-50%) scale(1.08);
+}
+
+/* Thumbnails Bar */
+.detail-thumbnails-bar {
+    background: #ffffff;
+    padding: 1rem;
+    border-top: 1px solid var(--slate-200);
+    display: flex;
+    gap: 0.75rem;
+    overflow-x: auto;
+    scroll-behavior: smooth;
+}
+
+.detail-thumb-item {
+    width: 90px;
+    height: 64px;
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    border: 2px solid transparent;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+    opacity: 0.65;
+}
+
+.detail-thumb-item.active {
+    border-color: var(--brand-blue);
+    opacity: 1;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
+}
+
+.detail-thumb-item:hover {
+    opacity: 1;
+}
+
+.detail-thumb-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Technical Specification Metric Cards Grid */
+.specs-metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1rem;
+}
+
+.spec-metric-card {
+    background: #ffffff;
+    border: 1px solid var(--slate-200);
+    border-radius: var(--radius-md);
+    padding: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    transition: border-color 0.15s ease;
+}
+
+.spec-metric-card:hover {
+    border-color: var(--slate-300);
+}
+
+.spec-metric-icon {
+    width: 44px;
+    height: 44px;
+    background-color: var(--brand-blue-light);
+    color: var(--brand-blue);
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    flex-shrink: 0;
+}
+
+.spec-metric-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--slate-500);
+    display: block;
+    margin-bottom: 0.15rem;
+}
+
+.spec-metric-value {
+    font-size: 0.9375rem;
+    font-weight: 700;
+    color: var(--slate-900);
+    display: block;
+}
+
+/* Sticky Buying / Action Card */
+.sticky-buying-card {
+    background: #ffffff;
+    border: 1px solid var(--slate-200);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-card);
+    padding: 1.75rem;
+    position: sticky;
+    top: 95px;
+    z-index: 10;
+}
+
+.price-box-highlight {
+    background: var(--bg-surface-subtle);
+    border: 1px solid var(--slate-200);
+    border-radius: var(--radius-sm);
+    padding: 1.25rem;
+    text-align: center;
+    margin-bottom: 1.25rem;
+}
+
+.btn-whatsapp-giant {
+    background-color: var(--accent-emerald);
+    color: #ffffff !important;
+    font-weight: 800;
+    font-size: 1.05rem;
+    padding: 0.95rem 1.5rem;
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.65rem;
+    text-decoration: none;
+    box-shadow: var(--shadow-emerald);
+    transition: all 0.2s ease;
+    border: none;
+}
+
+.btn-whatsapp-giant:hover {
+    background-color: var(--accent-emerald-dark);
+    transform: translateY(-2px);
+    box-shadow: 0 14px 24px -4px rgba(16, 185, 129, 0.35);
+}
+
+/* ==========================================================================
+   Floating WhatsApp Button
+   ========================================================================== */
+
+.btn-floating-whatsapp {
+    position: fixed;
+    bottom: 25px;
+    right: 25px;
+    width: 62px;
+    height: 62px;
+    background-color: var(--accent-emerald);
+    color: #ffffff;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    z-index: 1050;
+    text-decoration: none;
+    box-shadow: 0 8px 25px rgba(16, 185, 129, 0.45);
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.btn-floating-whatsapp:hover {
+    color: #ffffff;
+    transform: scale(1.1);
+    box-shadow: 0 12px 30px rgba(16, 185, 129, 0.6);
+}
+
+/* ==========================================================================
+   Footer (Professional Corporate Style)
+   ========================================================================== */
+
+.site-footer {
+    background-color: #0f172a;
+    color: #94a3b8;
+    border-top: 1px solid #1e293b;
+    padding-top: 4rem;
+    padding-bottom: 2.5rem;
+    font-size: 0.9125rem;
+}
+
+.site-footer h6 {
+    color: #ffffff;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    font-size: 0.8125rem;
+    margin-bottom: 1.25rem;
+}
+
+.site-footer a {
+    color: #94a3b8;
+    text-decoration: none;
+    transition: color 0.15s ease;
+}
+
+.site-footer a:hover {
+    color: #ffffff;
+}
+
+.footer-bottom-bar {
+    border-top: 1px solid #1e293b;
+    padding-top: 1.75rem;
+    margin-top: 3rem;
+    font-size: 0.8125rem;
+}

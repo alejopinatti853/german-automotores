@@ -1,0 +1,320 @@
+{% extends 'base.html' %}
+{% load static humanize %}
+
+{% block title %}Catálogo de Autos Usados | {{ DEALERSHIP_NAME }}{% endblock %}
+
+{% block content %}
+<!-- Showroom Header -->
+<section class="bg-white border-bottom py-4 mb-4">
+    <div class="container">
+        <div class="row align-items-center justify-content-between g-3">
+            <div class="col-md-7">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-1 text-xs">
+                        <li class="breadcrumb-item"><a href="{% url 'core:home' %}" class="text-decoration-none text-muted">Inicio</a></li>
+                        <li class="breadcrumb-item active text-primary fw-semibold" aria-current="page">Catálogo Digital</li>
+                    </ol>
+                </nav>
+                <h1 class="h3 fw-bold text-slate-900 mb-1">Catálogo de Vehículos Usados</h1>
+                <p class="text-muted small mb-0">Unidades seleccionadas, verificadas mecánicamente y listas para transferir en Río Cuarto.</p>
+            </div>
+            <div class="col-md-5 text-md-end">
+                <div class="d-inline-flex align-items-center gap-2 px-3 py-2 bg-light rounded-pill border">
+                    <span class="pulse-dot bg-success"></span>
+                    <span class="small fw-bold text-slate-700">Stock actualizado hoy</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Main Catalog Content -->
+<div class="container mb-5">
+    <div class="row g-4">
+        
+        <!-- Filter Panel (Sidebar) -->
+        <aside class="col-lg-3">
+            <div class="filter-card-corporate sticky-top" style="top: 85px; z-index: 10;">
+                <div class="filter-card-title">
+                    <span class="d-flex align-items-center gap-2">
+                        <i class="bi bi-sliders text-primary"></i> Filtros de Stock
+                    </span>
+                    <a href="{% url 'vehicles:catalog' %}" class="text-muted small text-decoration-none hover-primary fw-medium">
+                        Limpiar
+                    </a>
+                </div>
+
+                <form method="get" id="filterForm">
+                    <!-- Keyword Search -->
+                    <div class="mb-3">
+                        <label class="filter-group-label">Búsqueda rápida</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-search"></i></span>
+                            <input type="text" name="search" class="form-control form-control-corporate border-start-0" placeholder="Ej: Hilux, Cruze, 208..." value="{{ request.GET.search|default:'' }}">
+                        </div>
+                    </div>
+
+                    <!-- Brand -->
+                    <div class="mb-3">
+                        <label class="filter-group-label">Marca</label>
+                        <select name="brand" class="form-select form-select-corporate">
+                            <option value="">Todas las marcas</option>
+                            {% for b in brands %}
+                                <option value="{{ b.id }}" {% if request.GET.brand == b.id|stringformat:"i" %}selected{% endif %}>
+                                    {{ b.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Year Range -->
+                    <div class="mb-3">
+                        <label class="filter-group-label">Año</label>
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <input type="number" name="min_year" class="form-control form-control-corporate text-center" placeholder="Desde" value="{{ request.GET.min_year|default:'' }}" min="1990" max="2027">
+                            </div>
+                            <div class="col-6">
+                                <input type="number" name="max_year" class="form-control form-control-corporate text-center" placeholder="Hasta" value="{{ request.GET.max_year|default:'' }}" min="1990" max="2027">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Fuel Type -->
+                    <div class="mb-3">
+                        <label class="filter-group-label">Combustible</label>
+                        <select name="fuel_type" class="form-select form-select-corporate">
+                            <option value="">Cualquier combustible</option>
+                            <option value="NAFTA" {% if request.GET.fuel_type == 'NAFTA' %}selected{% endif %}>Nafta</option>
+                            <option value="DIESEL" {% if request.GET.fuel_type == 'DIESEL' %}selected{% endif %}>Diésel</option>
+                            <option value="GNC" {% if request.GET.fuel_type == 'GNC' %}selected{% endif %}>Nafta / GNC</option>
+                            <option value="HIBRIDO" {% if request.GET.fuel_type == 'HIBRIDO' %}selected{% endif %}>Híbrido</option>
+                            <option value="ELECTRICO" {% if request.GET.fuel_type == 'ELECTRICO' %}selected{% endif %}>Eléctrico</option>
+                        </select>
+                    </div>
+
+                    <!-- Transmission -->
+                    <div class="mb-3">
+                        <label class="filter-group-label">Transmisión</label>
+                        <select name="transmission" class="form-select form-select-corporate">
+                            <option value="">Cualquier transmisión</option>
+                            <option value="MANUAL" {% if request.GET.transmission == 'MANUAL' %}selected{% endif %}>Manual</option>
+                            <option value="AUTOMATICA" {% if request.GET.transmission == 'AUTOMATICA' %}selected{% endif %}>Automática</option>
+                        </select>
+                    </div>
+
+                    <!-- Body Type -->
+                    <div class="mb-3">
+                        <label class="filter-group-label">Carrocería</label>
+                        <select name="body_type" class="form-select form-select-corporate">
+                            <option value="">Cualquier tipo</option>
+                            <option value="PICKUP" {% if request.GET.body_type == 'PICKUP' %}selected{% endif %}>Pick-up</option>
+                            <option value="SUV" {% if request.GET.body_type == 'SUV' %}selected{% endif %}>SUV</option>
+                            <option value="SEDAN" {% if request.GET.body_type == 'SEDAN' %}selected{% endif %}>Sedán</option>
+                            <option value="HATCHBACK" {% if request.GET.body_type == 'HATCHBACK' %}selected{% endif %}>Hatchback</option>
+                            <option value="UTILITARIO" {% if request.GET.body_type == 'UTILITARIO' %}selected{% endif %}>Utilitario</option>
+                        </select>
+                    </div>
+
+                    <!-- Max Price -->
+                    <div class="mb-4">
+                        <label class="filter-group-label">Precio Máximo (ARS $)</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light text-muted small">$</span>
+                            <input type="number" name="max_price" class="form-control form-control-corporate" placeholder="Ej: 30000000" value="{{ request.GET.max_price|default:'' }}">
+                        </div>
+                    </div>
+
+                    <!-- Preserve Sort Order -->
+                    {% if current_order %}
+                        <input type="hidden" name="order" value="{{ current_order }}">
+                    {% endif %}
+
+                    <button type="submit" class="btn btn-primary w-100 py-2 fw-bold rounded-2 shadow-sm d-flex align-items-center justify-content-center gap-2">
+                        <i class="bi bi-funnel-fill"></i> Aplicar Filtros
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <!-- Catalog Results List -->
+        <main class="col-lg-9">
+            
+            <!-- Controls Sort & Count Bar -->
+            <div class="catalog-sort-bar d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="text-muted small">Vehículos disponibles:</span>
+                    <strong class="text-slate-900 fs-6">{{ total_results }}</strong>
+                </div>
+
+                <div class="d-flex align-items-center gap-2">
+                    <label for="sortDropdown" class="small text-muted fw-semibold mb-0 text-nowrap">Ordenar por:</label>
+                    <select id="sortDropdown" class="form-select form-select-sm form-select-corporate w-auto" onchange="updateSort(this.value)">
+                        <option value="-created_at" {% if current_order == '-created_at' %}selected{% endif %}>Más recientes</option>
+                        <option value="price_asc" {% if current_order == 'price_asc' %}selected{% endif %}>Menor precio</option>
+                        <option value="price_desc" {% if current_order == 'price_desc' %}selected{% endif %}>Mayor precio</option>
+                        <option value="year_desc" {% if current_order == 'year_desc' %}selected{% endif %}>Más nuevos (Año)</option>
+                        <option value="km_asc" {% if current_order == 'km_asc' %}selected{% endif %}>Menor kilometraje</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Vehicles Cards Grid -->
+            <div class="row g-4">
+                {% for vehicle in vehicles %}
+                <div class="col-md-6 col-xl-4">
+                    <div class="vehicle-card-corporate">
+                        
+                        <!-- Media Header with 16:10 Ratio & Status Pills -->
+                        <div class="card-media-wrapper">
+                            {% if vehicle.cover_image %}
+                                <img src="{{ vehicle.cover_image.image.url }}" alt="{{ vehicle.title }}" class="card-media-img" loading="lazy">
+                            {% else %}
+                                <div class="w-100 h-100 d-flex flex-column align-items-center justify-content-center text-white-50">
+                                    <i class="bi bi-car-front fs-1 mb-1"></i>
+                                    <span class="small">{{ vehicle.brand.name }}</span>
+                                </div>
+                            {% endif %}
+                            
+                            <div class="card-media-overlay"></div>
+
+                            <!-- Top Badges -->
+                            <div class="card-badge-top-left">
+                                {% if vehicle.status == 'AVAILABLE' %}
+                                    <span class="badge-status-available">
+                                        <span class="pulse-dot"></span> Disponible
+                                    </span>
+                                {% elif vehicle.status == 'RESERVED' %}
+                                    <span class="badge-status-reserved">Reservado</span>
+                                {% endif %}
+
+                                {% if vehicle.is_featured %}
+                                    <span class="badge bg-primary text-white shadow-sm fw-bold fs-8 px-2 py-1 rounded-pill">
+                                        <i class="bi bi-star-fill"></i> Destacado
+                                    </span>
+                                {% endif %}
+                            </div>
+
+                            <div class="card-badge-top-right">
+                                <span class="badge-year-pill">
+                                    {{ vehicle.year }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Card Body -->
+                        <div class="card-corporate-body">
+                            <span class="card-brand-label">{{ vehicle.brand.name }}</span>
+                            <h2 class="card-vehicle-title">
+                                <a href="{{ vehicle.get_absolute_url }}">
+                                    {{ vehicle.title }}
+                                </a>
+                            </h2>
+                            <div class="card-vehicle-version">
+                                {{ vehicle.version|default:vehicle.short_description }}
+                            </div>
+
+                            <!-- Key Specifications Minimalist Strip -->
+                            <div class="card-specs-strip">
+                                <div class="spec-strip-item">
+                                    <i class="bi bi-speedometer2"></i>
+                                    <span>{{ vehicle.formatted_km }} km</span>
+                                </div>
+                                <div class="spec-strip-item">
+                                    <i class="bi bi-fuel-pump"></i>
+                                    <span>{{ vehicle.get_fuel_type_display }}</span>
+                                </div>
+                                <div class="spec-strip-item">
+                                    <i class="bi bi-gear"></i>
+                                    <span>{{ vehicle.get_transmission_display }}</span>
+                                </div>
+                                <div class="spec-strip-item">
+                                    <i class="bi bi-car-front"></i>
+                                    <span>{{ vehicle.get_body_type_display }}</span>
+                                </div>
+                            </div>
+
+                            <!-- Price Display -->
+                            <div class="card-price-section">
+                                <div>
+                                    <span class="price-currency-tag">Precio Contado</span>
+                                    <div class="price-amount-corporate">
+                                        {{ DEALERSHIP_CURRENCY_SYMBOL }} {{ vehicle.formatted_price }}
+                                    </div>
+                                </div>
+                                <span class="badge bg-light text-secondary border small">ARS</span>
+                            </div>
+
+                            <!-- Direct Action Buttons -->
+                            <div class="card-actions-row">
+                                <a href="{{ vehicle.get_absolute_url }}" class="btn-detail-corporate">
+                                    Ver Detalle
+                                </a>
+                                <a href="{% url 'inquiries:whatsapp_redirect' vehicle.id %}" target="_blank" class="btn-whatsapp-icon-corporate" title="Consultar por WhatsApp a Germán">
+                                    <i class="bi bi-whatsapp"></i>
+                                </a>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+                {% empty %}
+                <div class="col-12 py-5">
+                    <div class="bg-white border rounded-3 p-5 text-center shadow-sm">
+                        <div class="p-3 bg-light rounded-circle d-inline-flex mb-3 text-muted">
+                            <i class="bi bi-search fs-1"></i>
+                        </div>
+                        <h4 class="fw-bold text-slate-900 mb-2">No encontramos vehículos con esos filtros</h4>
+                        <p class="text-muted small mb-4">Probá ampliando el rango de año, precio o quitando la búsqueda por palabra clave.</p>
+                        <a href="{% url 'vehicles:catalog' %}" class="btn btn-outline-primary fw-bold px-4 py-2">
+                            Restablecer todos los filtros
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Pagination -->
+            {% if is_paginated %}
+            <nav class="mt-5" aria-label="Navegación del catálogo">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link shadow-none" href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Anterior">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+
+                    {% for num in paginator.page_range %}
+                    <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                        <a class="page-link shadow-none" href="?page={{ num }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                            {{ num }}
+                        </a>
+                    </li>
+                    {% endfor %}
+
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link shadow-none" href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Siguiente">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+
+        </main>
+    </div>
+</div>
+
+<script>
+function updateSort(val) {
+    const url = new URL(window.location.href);
+    url.searchParams.set('order', val);
+    url.searchParams.delete('page');
+    window.location.href = url.toString();
+}
+</script>
+{% endblock %}

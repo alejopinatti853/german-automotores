@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Sobre Nosotros | {{ DEALERSHIP_NAME }}{% endblock %}
+
+{% block content %}
+<div class="bg-dark text-white py-5 mb-5 border-bottom border-secondary">
+    <div class="container text-center">
+        <span class="badge bg-warning text-dark text-uppercase px-3 py-2 fw-bold mb-2 tracking-wider">
+            Trayectoria y Compromiso
+        </span>
+        <h1 class="display-5 fw-black">Sobre {{ DEALERSHIP_NAME }}</h1>
+        <p class="lead text-white-50 max-w-xl mx-auto">
+            Pasión por los autos, transparencia en cada operación y vocación de servicio en Río Cuarto, Córdoba.
+        </p>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="row g-5 align-items-center mb-5">
+        <div class="col-lg-6">
+            <span class="text-primary text-uppercase fw-bold fs-7 tracking-wider d-block mb-1">Nuestra Historia</span>
+            <h2 class="fw-black text-dark mb-4">Más que una concesionaria, tu aliado en la compra de tu usado</h2>
+            <p class="text-secondary leading-relaxed">
+                En <strong>{{ DEALERSHIP_NAME }}</strong> nacimos con una premisa clara: devolver la confianza y tranquilidad a la compra de vehículos usados en Río Cuarto y toda la provincia de Córdoba.
+            </p>
+            <p class="text-secondary leading-relaxed">
+                Sabemos que comprar un auto es un proyecto familiar o una herramienta de trabajo fundamental. Por eso, seleccionamos personalmente cada unidad que ingresa a nuestro showroom, garantizando procedencia comprobada, kilometraje real y un chequeo mecánico exhaustivo.
+            </p>
+            <div class="d-flex gap-4 mt-4">
+                <div>
+                    <h3 class="fw-black text-primary mb-0">+10</h3>
+                    <span class="text-muted small">Años en el rubro</span>
+                </div>
+                <div>
+                    <h3 class="fw-black text-success mb-0">+1.500</h3>
+                    <span class="text-muted small">Clientes satisfechos</span>
+                </div>
+                <div>
+                    <h3 class="fw-black text-warning mb-0">100%</h3>
+                    <span class="text-muted small">Autos garantizados</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="p-4 bg-white rounded-3 shadow-sm border">
+                <h4 class="fw-bold mb-3 text-dark">Nuestros Valores</h4>
+                <ul class="list-unstyled d-flex flex-column gap-3 mb-0">
+                    <li class="d-flex align-items-start gap-3">
+                        <div class="p-2 bg-primary-subtle text-primary rounded-circle">
+                            <i class="bi bi-shield-check fs-5"></i>
+                        </div>
+                        <div>
+                            <strong class="d-block text-dark">Transparencia Total</strong>
+                            <span class="text-muted small">Informes de dominio y libre de deuda a disposición de cada cliente antes de señar.</span>
+                        </div>
+                    </li>
+                    <li class="d-flex align-items-start gap-3">
+                        <div class="p-2 bg-success-subtle text-success rounded-circle">
+                            <i class="bi bi-award fs-5"></i>
+                        </div>
+                        <div>
+                            <strong class="d-block text-dark">Calidad Seleccionada</strong>
+                            <span class="text-muted small">No comercializamos autos con siniestros estructurales ni adulteraciones de kilometraje.</span>
+                        </div>
+                    </li>
+                    <li class="d-flex align-items-start gap-3">
+                        <div class="p-2 bg-warning-subtle text-warning rounded-circle">
+                            <i class="bi bi-person-check fs-5"></i>
+                        </div>
+                        <div>
+                            <strong class="d-block text-dark">Atención Cercana</strong>
+                            <span class="text-muted small">Trato directo con Germán y asesores dedicados para encontrar la mejor opción para tu presupuesto.</span>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

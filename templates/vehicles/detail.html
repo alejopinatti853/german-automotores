@@ -1,0 +1,351 @@
+{% extends 'base.html' %}
+{% load static humanize %}
+
+{% block title %}{{ vehicle.title }} ({{ vehicle.year }}) | {{ DEALERSHIP_NAME }}{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb Bar -->
+<div class="bg-white border-bottom py-3 mb-4">
+    <div class="container">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0 text-xs">
+                <li class="breadcrumb-item"><a href="{% url 'core:home' %}" class="text-decoration-none text-muted">Inicio</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'vehicles:catalog' %}" class="text-decoration-none text-muted">Catálogo</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'vehicles:catalog' %}?brand={{ vehicle.brand.id }}" class="text-decoration-none text-muted">{{ vehicle.brand.name }}</a></li>
+                <li class="breadcrumb-item active fw-bold text-slate-900" aria-current="page">{{ vehicle.model_name }}</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="row g-4">
+        
+        <!-- Left Column: Gallery & Comprehensive Vehicle Info -->
+        <div class="col-lg-8">
+            
+            <!-- Vehicle Main Title Card -->
+            <div class="bg-white border rounded-3 p-4 mb-4 shadow-sm">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                    <div>
+                        <span class="text-primary text-uppercase fw-bold fs-7 tracking-wider d-block mb-1">{{ vehicle.brand.name }}</span>
+                        <h1 class="h2 fw-bold text-slate-900 mb-1">{{ vehicle.title }}</h1>
+                        <span class="text-muted fs-6">{{ vehicle.version }}</span>
+                    </div>
+                    <div class="d-lg-none mt-2">
+                        <span class="h2 fw-black text-slate-900">{{ DEALERSHIP_CURRENCY_SYMBOL }} {{ vehicle.formatted_price }}</span>
+                        <span class="text-muted small d-block">ARS</span>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 pt-2 border-top mt-3">
+                    <span class="badge bg-light text-slate-700 border px-3 py-2 fs-7 fw-semibold">
+                        <i class="bi bi-calendar3 text-primary me-1"></i> Año {{ vehicle.year }}
+                    </span>
+                    <span class="badge bg-light text-slate-700 border px-3 py-2 fs-7 fw-semibold">
+                        <i class="bi bi-speedometer2 text-primary me-1"></i> {{ vehicle.formatted_km }} km
+                    </span>
+                    <span class="badge bg-light text-slate-700 border px-3 py-2 fs-7 fw-semibold">
+                        <i class="bi bi-fuel-pump text-primary me-1"></i> {{ vehicle.get_fuel_type_display }}
+                    </span>
+                    <span class="badge bg-light text-slate-700 border px-3 py-2 fs-7 fw-semibold">
+                        <i class="bi bi-gear text-primary me-1"></i> {{ vehicle.get_transmission_display }}
+                    </span>
+                </div>
+            </div>
+
+            <!-- Showcase Gallery Carousel -->
+            <div class="detail-stage-card mb-4">
+                <div id="vehicleGalleryCarousel" class="carousel slide detail-carousel-container" data-bs-ride="false">
+                    
+                    <!-- Floating Top Badges -->
+                    <div class="position-absolute top-0 start-0 m-3 d-flex gap-2" style="z-index: 5;">
+                        <span class="badge-year-pill">
+                            {{ vehicle.year }}
+                        </span>
+                        {% if vehicle.status == 'AVAILABLE' %}
+                            <span class="badge-status-available">
+                                <span class="pulse-dot"></span> Disponible
+                            </span>
+                        {% elif vehicle.status == 'RESERVED' %}
+                            <span class="badge-status-reserved">Reservado</span>
+                        {% elif vehicle.status == 'SOLD' %}
+                            <span class="badge bg-danger text-white px-3 py-2 rounded-pill">Vendido</span>
+                        {% endif %}
+                    </div>
+
+                    <!-- Slide Counter Pill -->
+                    {% if vehicle.images.count > 1 %}
+                    <div class="position-absolute top-0 end-0 m-3" style="z-index: 5;">
+                        <span class="badge bg-dark bg-opacity-75 text-white px-3 py-2 fs-7 fw-semibold shadow border border-secondary rounded-pill">
+                            <i class="bi bi-camera-fill text-warning me-1"></i> Foto <span id="currentSlideNum">1</span> de {{ vehicle.images.count }}
+                        </span>
+                    </div>
+                    {% endif %}
+
+                    <!-- Carousel Slides Inner -->
+                    <div class="carousel-inner">
+                        {% for img in vehicle.images.all %}
+                        <div class="carousel-item {% if forloop.first %}active{% endif %}">
+                            <img src="{{ img.image.url }}" alt="{{ img.caption|default:vehicle.title }}" class="detail-slide-img">
+                            {% if img.caption %}
+                            <div class="carousel-caption d-none d-md-block py-2 px-3 rounded-pill bg-dark bg-opacity-75 shadow-sm" style="bottom: 20px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 85%;">
+                                <p class="mb-0 small text-white fw-medium"><i class="bi bi-info-circle text-warning me-1"></i> {{ img.caption }}</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% empty %}
+                        <div class="carousel-item active">
+                            <div class="w-100 detail-slide-img d-flex flex-column align-items-center justify-content-center text-white-50">
+                                <i class="bi bi-car-front display-1 mb-2"></i>
+                                <span>{{ vehicle.title }}</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Prev & Next Controls -->
+                    {% if vehicle.images.count > 1 %}
+                    <button class="detail-carousel-prev" type="button" data-bs-target="#vehicleGalleryCarousel" data-bs-slide="prev" aria-label="Foto anterior">
+                        <i class="bi bi-chevron-left fs-4"></i>
+                    </button>
+                    <button class="detail-carousel-next" type="button" data-bs-target="#vehicleGalleryCarousel" data-bs-slide="next" aria-label="Foto siguiente">
+                        <i class="bi bi-chevron-right fs-4"></i>
+                    </button>
+                    {% endif %}
+                </div>
+
+                <!-- Synchronized Thumbnails Strip -->
+                {% if vehicle.images.count > 1 %}
+                <div class="detail-thumbnails-bar" id="carouselThumbnails">
+                    {% for img in vehicle.images.all %}
+                    <button type="button" 
+                            class="detail-thumb-item {% if forloop.first %}active{% endif %}" 
+                            data-slide-index="{{ forloop.counter0 }}"
+                            title="{{ img.caption|default:vehicle.title }}">
+                        <img src="{{ img.image.url }}" alt="{{ img.caption|default:vehicle.title }}">
+                    </button>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Technical Specifications Metric Cards Grid -->
+            <div class="bg-white border rounded-3 p-4 mb-4 shadow-sm">
+                <h2 class="h5 fw-bold text-slate-900 mb-4 d-flex align-items-center gap-2">
+                    <i class="bi bi-sliders text-primary"></i> Ficha Técnica y Especificaciones
+                </h2>
+
+                <div class="specs-metrics-grid mb-4">
+                    <div class="spec-metric-card">
+                        <div class="spec-metric-icon">
+                            <i class="bi bi-calendar3"></i>
+                        </div>
+                        <div>
+                            <span class="spec-metric-label">Año de Fabricación</span>
+                            <span class="spec-metric-value">{{ vehicle.year }}</span>
+                        </div>
+                    </div>
+
+                    <div class="spec-metric-card">
+                        <div class="spec-metric-icon">
+                            <i class="bi bi-speedometer2"></i>
+                        </div>
+                        <div>
+                            <span class="spec-metric-label">Kilometraje</span>
+                            <span class="spec-metric-value">{{ vehicle.formatted_km }} km</span>
+                        </div>
+                    </div>
+
+                    <div class="spec-metric-card">
+                        <div class="spec-metric-icon">
+                            <i class="bi bi-lightning-charge"></i>
+                        </div>
+                        <div>
+                            <span class="spec-metric-label">Motorización</span>
+                            <span class="spec-metric-value">{{ vehicle.engine|default:"Consultar" }}</span>
+                        </div>
+                    </div>
+
+                    <div class="spec-metric-card">
+                        <div class="spec-metric-icon">
+                            <i class="bi bi-fuel-pump"></i>
+                        </div>
+                        <div>
+                            <span class="spec-metric-label">Combustible</span>
+                            <span class="spec-metric-value">{{ vehicle.get_fuel_type_display }}</span>
+                        </div>
+                    </div>
+
+                    <div class="spec-metric-card">
+                        <div class="spec-metric-icon">
+                            <i class="bi bi-gear"></i>
+                        </div>
+                        <div>
+                            <span class="spec-metric-label">Transmisión</span>
+                            <span class="spec-metric-value">{{ vehicle.get_transmission_display }}</span>
+                        </div>
+                    </div>
+
+                    <div class="spec-metric-card">
+                        <div class="spec-metric-icon">
+                            <i class="bi bi-car-front"></i>
+                        </div>
+                        <div>
+                            <span class="spec-metric-label">Carrocería</span>
+                            <span class="spec-metric-value">{{ vehicle.get_body_type_display }}</span>
+                        </div>
+                    </div>
+
+                    <div class="spec-metric-card">
+                        <div class="spec-metric-icon">
+                            <i class="bi bi-palette"></i>
+                        </div>
+                        <div>
+                            <span class="spec-metric-label">Color Exterior</span>
+                            <span class="spec-metric-value">{{ vehicle.color|default:"Consultar" }}</span>
+                        </div>
+                    </div>
+
+                    <div class="spec-metric-card">
+                        <div class="spec-metric-icon">
+                            <i class="bi bi-door-closed"></i>
+                        </div>
+                        <div>
+                            <span class="spec-metric-label">Puertas</span>
+                            <span class="spec-metric-value">{{ vehicle.doors }} puertas</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Documentation & Warranty Verification Banner -->
+                <div class="p-3 bg-light rounded-3 border d-flex align-items-center gap-3">
+                    <i class="bi bi-shield-check text-success fs-2"></i>
+                    <div>
+                        <strong class="d-block text-slate-900 small">Documentación 100% Verificada</strong>
+                        <span class="text-muted small">08 firmado, informe de dominio histórico y verificación policial al día para transferir en Río Cuarto.</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detailed Description -->
+            {% if vehicle.description %}
+            <div class="bg-white border rounded-3 p-4 mb-4 shadow-sm">
+                <h2 class="h5 fw-bold text-slate-900 mb-3 d-flex align-items-center gap-2">
+                    <i class="bi bi-card-text text-primary"></i> Descripción del Vehículo
+                </h2>
+                <div class="text-slate-700 lh-lg" style="white-space: pre-line;">
+                    {{ vehicle.description }}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Similar Vehicles in Showroom -->
+            {% if similar_vehicles %}
+            <div class="mt-5">
+                <h3 class="h5 fw-bold text-slate-900 mb-3">Otras opciones en stock que te pueden interesar</h3>
+                <div class="row g-3">
+                    {% for sim in similar_vehicles %}
+                    <div class="col-md-6">
+                        <div class="card border rounded-3 p-2 d-flex flex-row gap-3 align-items-center shadow-sm hover-shadow bg-white">
+                            <div style="width: 100px; height: 75px; flex-shrink: 0;" class="rounded-2 overflow-hidden bg-dark">
+                                {% if sim.cover_image %}
+                                    <img src="{{ sim.cover_image.image.url }}" alt="{{ sim.title }}" class="w-100 h-100 object-fit-cover">
+                                {% else %}
+                                    <div class="w-100 h-100 d-flex align-items-center justify-content-center text-white-50">
+                                        <i class="bi bi-car-front"></i>
+                                    </div>
+                                {% endif %}
+                            </div>
+                            <div class="flex-grow-1 overflow-hidden">
+                                <span class="fs-8 text-primary fw-bold text-uppercase">{{ sim.brand.name }}</span>
+                                <h4 class="fs-6 fw-bold text-slate-900 text-truncate mb-1">
+                                    <a href="{{ sim.get_absolute_url }}" class="text-decoration-none text-dark hover-primary">
+                                        {{ sim.title }}
+                                    </a>
+                                </h4>
+                                <span class="fw-bold text-slate-900 small">{{ DEALERSHIP_CURRENCY_SYMBOL }} {{ sim.formatted_price }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+        </div>
+
+        <!-- Right Column: Sticky Buying & Contact Box -->
+        <div class="col-lg-4">
+            <div class="sticky-buying-card">
+                
+                <!-- Price Highlight Box -->
+                <div class="price-box-highlight">
+                    <span class="price-currency-tag mb-1">Precio Contado</span>
+                    <div class="price-amount-corporate mb-1" style="font-size: 1.85rem;">
+                        {{ DEALERSHIP_CURRENCY_SYMBOL }} {{ vehicle.formatted_price }}
+                    </div>
+                    <span class="badge bg-white text-slate-700 border small">Pesos Argentinos (ARS)</span>
+                </div>
+
+                <!-- Giant WhatsApp CTA Button -->
+                <a href="{% url 'inquiries:whatsapp_redirect' vehicle.id %}" target="_blank" class="btn-whatsapp-giant mb-3">
+                    <i class="bi bi-whatsapp fs-5"></i>
+                    <span>Consultar por WhatsApp</span>
+                </a>
+
+                <!-- Dealership Highlights -->
+                <div class="p-3 bg-light rounded-3 border small text-slate-600 mb-4">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <i class="bi bi-geo-alt-fill text-primary fs-5"></i>
+                        <span>Ubicación: Salón <strong>{{ DEALERSHIP_CITY }}</strong>.</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <i class="bi bi-credit-card text-success fs-5"></i>
+                        <span>Financiación prendaria en cuotas fijas en pesos.</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-arrow-left-right text-warning fs-5"></i>
+                        <span>Recibimos tu auto usado en parte de pago.</span>
+                    </div>
+                </div>
+
+                <!-- Quick Inquiry Form -->
+                <h4 class="h6 fw-bold text-slate-900 mb-2">¿Querés que te contactemos?</h4>
+                <p class="text-muted small mb-3">Dejanos tu consulta y un asesor se comunicará a la brevedad.</p>
+
+                <form action="{% url 'inquiries:create' %}" method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="vehicle" value="{{ vehicle.id }}">
+
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold text-slate-600">Nombre completo *</label>
+                        <input type="text" name="full_name" class="form-control form-control-corporate form-control-sm" placeholder="Tu nombre" required>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold text-slate-600">Teléfono / WhatsApp *</label>
+                        <input type="text" name="phone" class="form-control form-control-corporate form-control-sm" placeholder="Ej: 358 1234567" required>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold text-slate-600">Email (opcional)</label>
+                        <input type="email" name="email" class="form-control form-control-corporate form-control-sm" placeholder="tucorreo@ejemplo.com">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-slate-600">Mensaje o propuesta</label>
+                        <textarea name="message" class="form-control form-control-corporate form-control-sm" rows="3" placeholder="Hola Germán, me interesa este vehículo. ¿Está disponible para probarlo?"></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-outline-dark w-100 fw-bold btn-sm py-2">
+                        <i class="bi bi-send-fill me-1"></i> Enviar Mensaje
+                    </button>
+                </form>
+
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

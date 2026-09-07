@@ -1,0 +1,50 @@
+from django.shortcuts import redirect, get_object_or_404
+from django.views.generic import CreateView, View
+from django.contrib import messages
+from django.conf import settings
+from .models import Inquiry
+from .forms import InquiryForm
+from apps.vehicles.models import Vehicle
+
+class InquiryCreateView(CreateView):
+    model = Inquiry
+    form_class = InquiryForm
+
+    def form_valid(self, form):
+        inquiry = form.save(commit=False)
+        inquiry.source = 'CATALOG_DETAIL' if inquiry.vehicle else 'CONTACT_FORM'
+        inquiry.save()
+        messages.success(
+            self.request,
+            "¡Muchas gracias por contactarnos! Un asesor de Germán Automotores te responderá a la brevedad."
+        )
+        if inquiry.vehicle:
+            return redirect('vehicles:detail', slug=inquiry.vehicle.slug)
+        return redirect('core:contact')
+
+    def form_invalid(self, form):
+        messages.error(
+            self.request,
+            "Por favor verifica los campos obligatorios del formulario."
+        )
+        if form.cleaned_data.get('vehicle'):
+            return redirect('vehicles:detail', slug=form.cleaned_data['vehicle'].slug)
+        return redirect('core:contact')
+
+
+class WhatsAppRedirectView(View):
+    """
+    Registra el click en WhatsApp como lead y redirige a la URL oficial de WhatsApp con el mensaje precargado.
+    """
+    def get(self, request, vehicle_id):
+        vehicle = get_object_or_404(Vehicle, id=vehicle_id)
+        # Opcionalmente registrar lead anónimo con origen WhatsApp
+        Inquiry.objects.create(
+            vehicle=vehicle,
+            full_name="Interesado vía WhatsApp",
+            phone="WhatsApp Directo",
+            message=f"Click en WhatsApp para consultar por: {vehicle.title} ({vehicle.year})",
+            source='WHATSAPP_REDIRECT'
+        )
+        phone = getattr(settings, 'DEALERSHIP_WHATSAPP', '5493584156833')
+        return redirect(vehicle.get_whatsapp_url(phone))
