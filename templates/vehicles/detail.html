@@ -87,7 +87,7 @@
                     <div class="carousel-inner">
                         {% for img in vehicle.images.all %}
                         <div class="carousel-item {% if forloop.first %}active{% endif %}">
-                            <img src="{{ img.image.url }}" alt="{{ img.caption|default:vehicle.title }}" class="detail-slide-img">
+                            <img src="{{ img.best_url }}" alt="{{ img.caption|default:vehicle.title }}" class="detail-slide-img">
                             {% if img.caption %}
                             <div class="carousel-caption d-none d-md-block py-2 px-3 rounded-pill bg-dark bg-opacity-75 shadow-sm" style="bottom: 20px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 85%;">
                                 <p class="mb-0 small text-white fw-medium"><i class="bi bi-info-circle text-warning me-1"></i> {{ img.caption }}</p>
@@ -123,7 +123,7 @@
                             class="detail-thumb-item {% if forloop.first %}active{% endif %}" 
                             data-slide-index="{{ forloop.counter0 }}"
                             title="{{ img.caption|default:vehicle.title }}">
-                        <img src="{{ img.image.url }}" alt="{{ img.caption|default:vehicle.title }}">
+                        <img src="{{ img.best_url }}" alt="{{ img.caption|default:vehicle.title }}">
                     </button>
                     {% endfor %}
                 </div>
@@ -250,7 +250,7 @@
                         <div class="card border rounded-3 p-2 d-flex flex-row gap-3 align-items-center shadow-sm hover-shadow bg-white">
                             <div style="width: 100px; height: 75px; flex-shrink: 0;" class="rounded-2 overflow-hidden bg-dark">
                                 {% if sim.cover_image %}
-                                    <img src="{{ sim.cover_image.image.url }}" alt="{{ sim.title }}" class="w-100 h-100 object-fit-cover">
+                                    <img src="{{ sim.cover_image.best_url }}" alt="{{ sim.title }}" class="w-100 h-100 object-fit-cover">
                                 {% else %}
                                     <div class="w-100 h-100 d-flex align-items-center justify-content-center text-white-50">
                                         <i class="bi bi-car-front"></i>
@@ -289,7 +289,7 @@
                 </div>
 
                 <!-- Giant WhatsApp CTA Button -->
-                <a href="{% url 'inquiries:whatsapp_redirect' vehicle.id %}" target="_blank" class="btn-whatsapp-giant mb-3">
+                <a href="{% url 'inquiries:whatsapp_redirect' vehicle.id %}" target="_blank" rel="nofollow noopener" class="btn-whatsapp-giant mb-3">
                     <i class="bi bi-whatsapp fs-5"></i>
                     <span>Consultar por WhatsApp</span>
                 </a>

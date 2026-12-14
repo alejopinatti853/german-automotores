@@ -2,7 +2,9 @@ from django.shortcuts import redirect, get_object_or_404
 from django.views.generic import CreateView, View
 from django.contrib import messages
 from django.conf import settings
-from .models import Inquiry
+import re
+
+from .models import Inquiry, WhatsAppClick
 from .forms import InquiryForm
 from apps.vehicles.models import Vehicle
 
@@ -32,19 +34,31 @@ class InquiryCreateView(CreateView):
         return redirect('core:contact')
 
 
+# Bots, crawlers y generadores de vista previa (incluido el de WhatsApp) no cuentan como clic.
+BOT_USER_AGENT_RE = re.compile(
+    r'bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|'
+    r'curl|wget|python-requests|httpclient|headless',
+    re.IGNORECASE,
+)
+
+
 class WhatsAppRedirectView(View):
     """
-    Registra el click en WhatsApp como lead y redirige a la URL oficial de WhatsApp con el mensaje precargado.
+    Registra el clic en WhatsApp (solo de personas, no bots) y redirige a WhatsApp
+    con el mensaje precargado.
     """
     def get(self, request, vehicle_id):
         vehicle = get_object_or_404(Vehicle, id=vehicle_id)
-        # Opcionalmente registrar lead anónimo con origen WhatsApp
-        Inquiry.objects.create(
-            vehicle=vehicle,
-            full_name="Interesado vía WhatsApp",
-            phone="WhatsApp Directo",
-            message=f"Click en WhatsApp para consultar por: {vehicle.title} ({vehicle.year})",
-            source='WHATSAPP_REDIRECT'
-        )
+        user_agent = request.META.get('HTTP_USER_AGENT', '')
+
+        if user_agent and not BOT_USER_AGENT_RE.search(user_agent):
+            WhatsAppClick.objects.create(vehicle=vehicle, user_agent=user_agent[:255])
+
+        phone = getattr(settings, 'DEALERSHIP_WHATSAPP', '5493584156833')
+        return redirect(vehicle.get_whatsapp_url(phone))
+
+    def head(self, request, vehicle_id):
+        # Las peticiones HEAD (chequeos de links) no registran clics.
+        vehicle = get_object_or_404(Vehicle, id=vehicle_id)
         phone = getattr(settings, 'DEALERSHIP_WHATSAPP', '5493584156833')
         return redirect(vehicle.get_whatsapp_url(phone))

@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Inquiry
+from .models import Inquiry, WhatsAppClick
 
 @admin.register(Inquiry)
 class InquiryAdmin(admin.ModelAdmin):
@@ -21,3 +21,15 @@ class InquiryAdmin(admin.ModelAdmin):
             'fields': ('is_contacted', 'notes')
         }),
     )
+
+
+@admin.register(WhatsAppClick)
+class WhatsAppClickAdmin(admin.ModelAdmin):
+    list_display = ['vehicle', 'created_at']
+    list_filter = ['created_at']
+    search_fields = ['vehicle__title']
+    date_hierarchy = 'created_at'
+    readonly_fields = ['vehicle', 'user_agent', 'created_at']
+
+    def has_add_permission(self, request):
+        return False

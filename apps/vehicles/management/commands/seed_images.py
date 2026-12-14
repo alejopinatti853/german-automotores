@@ -1,10 +1,8 @@
-import os
-import urllib.request
 from django.core.management.base import BaseCommand
-from django.core.files.base import ContentFile
 from apps.vehicles.models import Vehicle, VehicleImage
 
-# Mapeo de fotos de alta resolucion por modelo de vehiculo
+# Mapeo de fotos de alta resolucion por modelo de vehiculo.
+# Usamos external_url para evitar dependencia del filesystem de Render (efímero).
 VEHICLE_PHOTOS = {
     'hilux': [
         {
@@ -168,25 +166,26 @@ FALLBACK_PHOTOS = [
     }
 ]
 
+
 class Command(BaseCommand):
-    help = 'Descarga y asocia múltiples imágenes reales de prueba a cada vehículo del catálogo'
+    help = 'Asocia URLs externas de imágenes de prueba (Unsplash) a cada vehículo del catálogo. Sin descargar archivos.'
 
     def handle(self, *args, **options):
-        self.stdout.write(self.style.NOTICE("Descargando e integrando imágenes de prueba para Germán Automotores..."))
-        
+        self.stdout.write(self.style.NOTICE(
+            "Asociando imágenes externas (Unsplash) a los vehículos de Germán Automotores..."
+        ))
+
         vehicles = Vehicle.objects.all()
         if not vehicles.exists():
-            self.stdout.write(self.style.WARNING("No hay vehículos en la base de datos. Ejecutá primero 'python manage.py seed_vehicles'."))
+            self.stdout.write(self.style.WARNING(
+                "No hay vehículos. Ejecutá primero 'python manage.py seed_vehicles'."
+            ))
             return
-
-        headers = {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
-        }
 
         total_images = 0
 
         for vehicle in vehicles:
-            # Buscar el key del vehiculo
+            # Buscar key del vehículo
             key = None
             title_lower = vehicle.title.lower()
             model_lower = vehicle.model_name.lower()
@@ -196,35 +195,24 @@ class Command(BaseCommand):
                     break
 
             photo_list = VEHICLE_PHOTOS.get(key, FALLBACK_PHOTOS)
-            self.stdout.write(f"\nProcesando: {vehicle.title} ({len(photo_list)} fotos)...")
+            self.stdout.write(f"\n  {vehicle.title} → {len(photo_list)} fotos (external_url)")
 
-            # Si ya tiene imagenes, eliminarlas para actualizar limpiamente
+            # Eliminar imágenes anteriores
             vehicle.images.all().delete()
 
             for idx, photo_info in enumerate(photo_list):
-                url = photo_info['url']
-                caption = photo_info['caption']
-                is_cover = photo_info['is_cover']
+                VehicleImage.objects.create(
+                    vehicle=vehicle,
+                    image=None,
+                    external_url=photo_info['url'],
+                    caption=photo_info['caption'],
+                    is_cover=photo_info['is_cover'],
+                    order=idx
+                )
+                total_images += 1
+                tag = "[PORTADA]" if photo_info['is_cover'] else ""
+                self.stdout.write(f"    + #{idx+1} {tag} {photo_info['caption']}")
 
-                try:
-                    req = urllib.request.Request(url, headers=headers)
-                    with urllib.request.urlopen(req, timeout=10) as resp:
-                        img_bytes = resp.read()
-
-                    filename = f"{vehicle.slug}_foto_{idx + 1}.jpg"
-                    img_file = ContentFile(img_bytes, name=filename)
-
-                    v_img = VehicleImage.objects.create(
-                        vehicle=vehicle,
-                        image=img_file,
-                        caption=caption,
-                        is_cover=is_cover,
-                        order=idx
-                    )
-                    total_images += 1
-                    cover_tag = "[PORTADA]" if is_cover else ""
-                    self.stdout.write(f"  + Foto #{idx+1} agregada {cover_tag}: {caption}")
-                except Exception as e:
-                    self.stdout.write(self.style.ERROR(f"  - Error descargando {url}: {e}"))
-
-        self.stdout.write(self.style.SUCCESS(f"\nCarga finalizada: se asociaron {total_images} imagenes en total."))
+        self.stdout.write(self.style.SUCCESS(
+            f"\n✓ Listo: {total_images} imágenes externas asociadas a {vehicles.count()} vehículos."
+        ))

@@ -33,3 +33,29 @@ class Inquiry(models.Model):
     def __str__(self):
         veh_str = f" por {self.vehicle.title}" if self.vehicle else ""
         return f"Consulta de {self.full_name}{veh_str} ({self.created_at.strftime('%d/%m/%Y %H:%M')})"
+
+
+class WhatsAppClick(models.Model):
+    """
+    Registro de clics en los botones de WhatsApp de cada vehiculo.
+    Se guarda aparte de las consultas para no mezclar metricas con leads reales.
+    """
+    vehicle = models.ForeignKey(
+        Vehicle,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='whatsapp_clicks',
+        verbose_name='Vehículo'
+    )
+    user_agent = models.CharField('Navegador', max_length=255, blank=True)
+    created_at = models.DateTimeField('Fecha del clic', auto_now_add=True, db_index=True)
+
+    class Meta:
+        verbose_name = 'Clic en WhatsApp'
+        verbose_name_plural = 'Clics en WhatsApp'
+        ordering = ['-created_at']
+
+    def __str__(self):
+        veh = self.vehicle.title if self.vehicle else 'vehículo eliminado'
+        return f"Clic WhatsApp en {veh} ({self.created_at.strftime('%d/%m/%Y %H:%M')})"

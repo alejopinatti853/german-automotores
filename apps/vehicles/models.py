@@ -102,10 +102,12 @@ class Vehicle(models.Model):
     @property
     def cover_image(self):
         """Retorna la imagen de portada o la primera imagen asociada."""
-        cover = self.images.filter(is_cover=True).first()
-        if not cover:
-            cover = self.images.first()
-        return cover
+        # Usa .all() para aprovechar prefetch_related y evitar una consulta por auto.
+        images = list(self.images.all())
+        for img in images:
+            if img.is_cover:
+                return img
+        return images[0] if images else None
 
     def get_whatsapp_url(self, phone_number="5493584156833"):
         """Genera el link directo para consultar por WhatsApp."""
@@ -131,7 +133,9 @@ class Vehicle(models.Model):
 
 class VehicleImage(models.Model):
     vehicle = models.ForeignKey(Vehicle, on_delete=models.CASCADE, related_name='images', verbose_name='Vehículo')
-    image = models.ImageField('Fotografía', upload_to='vehicles/%Y/%m/')
+    image = models.ImageField('Fotografía', upload_to='vehicles/%Y/%m/', blank=True, null=True)
+    external_url = models.URLField('URL externa de imagen', blank=True, max_length=500,
+                                   help_text='URL externa (Unsplash, Cloudinary, etc.). Se usa si no hay archivo local.')
     caption = models.CharField('Leyenda / Descripción', max_length=120, blank=True)
     is_cover = models.BooleanField('Es foto de portada', default=False)
     order = models.PositiveIntegerField('Orden', default=0)
@@ -144,3 +148,13 @@ class VehicleImage(models.Model):
 
     def __str__(self):
         return f"Foto de {self.vehicle.title} #{self.pk}"
+
+    @property
+    def best_url(self):
+        """Retorna la mejor URL disponible: archivo local primero, luego URL externa."""
+        if self.image and self.image.name:
+            try:
+                return self.image.url
+            except Exception:
+                pass
+        return self.external_url or ''

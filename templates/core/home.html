@@ -166,7 +166,7 @@
                     
                     <div class="card-media-wrapper">
                         {% if vehicle.cover_image %}
-                            <img src="{{ vehicle.cover_image.image.url }}" alt="{{ vehicle.title }}" class="card-media-img" loading="lazy">
+                            <img src="{{ vehicle.cover_image.best_url }}" alt="{{ vehicle.title }}" class="card-media-img" loading="lazy">
                         {% else %}
                             <div class="w-100 h-100 d-flex flex-column align-items-center justify-content-center text-white-50">
                                 <i class="bi bi-car-front fs-1 mb-1"></i>
@@ -236,7 +236,7 @@
                             <a href="{{ vehicle.get_absolute_url }}" class="btn-detail-corporate">
                                 Ver Detalle
                             </a>
-                            <a href="{% url 'inquiries:whatsapp_redirect' vehicle.id %}" target="_blank" class="btn-whatsapp-icon-corporate" title="Consultar por WhatsApp a Germán">
+                            <a href="{% url 'inquiries:whatsapp_redirect' vehicle.id %}" target="_blank" rel="nofollow noopener" class="btn-whatsapp-icon-corporate" title="Consultar por WhatsApp a Germán">
                                 <i class="bi bi-whatsapp"></i>
                             </a>
                         </div>

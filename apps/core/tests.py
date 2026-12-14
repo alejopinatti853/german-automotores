@@ -34,3 +34,15 @@ class CoreViewsTestCase(TestCase):
         response = self.client.get(reverse('core:contact'))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Contacto y Ubicación')
+
+    def test_home_with_external_image_only(self):
+        """La home no debe romperse si la foto de portada es solo una URL externa."""
+        from apps.vehicles.models import VehicleImage
+        VehicleImage.objects.create(
+            vehicle=self.vehicle,
+            external_url='https://images.example.com/corolla.jpg',
+            is_cover=True,
+        )
+        response = self.client.get(reverse('core:home'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'https://images.example.com/corolla.jpg')

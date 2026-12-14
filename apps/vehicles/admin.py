@@ -1,18 +1,19 @@
 from django.contrib import admin
+from django.db.models import Count
 from django.utils.html import format_html
 from .models import Brand, Vehicle, VehicleImage
 
 class VehicleImageInline(admin.TabularInline):
     model = VehicleImage
     extra = 3
-    fields = ['image', 'caption', 'is_cover', 'order', 'preview']
+    fields = ['image', 'external_url', 'caption', 'is_cover', 'order', 'preview']
     readonly_fields = ['preview']
 
     def preview(self, instance):
-        if instance.image:
+        if instance.pk and instance.best_url:
             return format_html(
                 '<img src="{}" style="width: 80px; height: 50px; object-fit: cover; border-radius: 4px;" />',
-                instance.image.url
+                instance.best_url
             )
         return "Sin imagen"
     preview.short_description = 'Vista previa'
@@ -40,6 +41,7 @@ class VehicleAdmin(admin.ModelAdmin):
         'price_display',
         'status',
         'is_featured',
+        'whatsapp_clicks_count',
         'created_at',
     ]
     list_filter = ['brand', 'status', 'is_featured', 'fuel_type', 'transmission', 'body_type', 'year']
@@ -74,13 +76,23 @@ class VehicleAdmin(admin.ModelAdmin):
 
     def thumbnail(self, obj):
         cover = obj.cover_image
-        if cover and cover.image:
+        if cover and cover.best_url:
             return format_html(
                 '<img src="{}" style="width: 60px; height: 40px; object-fit: cover; border-radius: 4px;" />',
-                cover.image.url
+                cover.best_url
             )
         return format_html('<span style="color: #999;">Sin foto</span>')
     thumbnail.short_description = 'Foto'
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).annotate(
+            _whatsapp_clicks=Count('whatsapp_clicks', distinct=True)
+        )
+
+    def whatsapp_clicks_count(self, obj):
+        return obj._whatsapp_clicks
+    whatsapp_clicks_count.short_description = 'Clics WhatsApp'
+    whatsapp_clicks_count.admin_order_field = '_whatsapp_clicks'
 
     def mileage_display(self, obj):
         return f"{obj.formatted_km} km"

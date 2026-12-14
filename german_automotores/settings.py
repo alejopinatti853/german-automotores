@@ -18,13 +18,56 @@ load_dotenv(BASE_DIR / '.env')
 # Incluir carpeta apps en el sys.path
 sys.path.insert(0, str(BASE_DIR / 'apps'))
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-german-automotores-dev-key-2026')
+from django.core.exceptions import ImproperlyConfigured
+
+
+def env_bool(name, default=False):
+    return os.getenv(name, str(default)).strip().lower() in ('true', '1', 't', 'yes')
+
+
+def env_list(name, default=''):
+    return [item.strip() for item in os.getenv(name, default).split(',') if item.strip()]
+
+
+# Se esta corriendo la suite de tests (python manage.py test)?
+TESTING = len(sys.argv) > 1 and sys.argv[1] == 'test'
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.getenv('DEBUG', 'True').lower() in ('true', '1', 't')
+# Por seguridad, DEBUG queda apagado salvo que el .env diga lo contrario.
+DEBUG = env_bool('DEBUG', False)
 
-ALLOWED_HOSTS = [host.strip() for host in os.getenv('ALLOWED_HOSTS', '*').split(',') if host.strip()]
+# SECURITY WARNING: keep the secret key used in production secret!
+SECRET_KEY = os.getenv('SECRET_KEY', '').strip()
+if not SECRET_KEY:
+    if DEBUG or TESTING:
+        SECRET_KEY = 'django-insecure-solo-para-desarrollo-local'
+    else:
+        raise ImproperlyConfigured(
+            'Falta SECRET_KEY. Definila como variable de entorno en el servidor de produccion.'
+        )
+
+ALLOWED_HOSTS = env_list('ALLOWED_HOSTS', 'localhost,127.0.0.1' if DEBUG else '')
+
+# Render agrega este hostname automaticamente; lo sumamos si existe.
+RENDER_EXTERNAL_HOSTNAME = os.getenv('RENDER_EXTERNAL_HOSTNAME')
+if RENDER_EXTERNAL_HOSTNAME:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+
+# Origenes confiables para formularios POST (necesario con HTTPS en Django 4+).
+# Si no se definen, se derivan de ALLOWED_HOSTS.
+CSRF_TRUSTED_ORIGINS = env_list('CSRF_TRUSTED_ORIGINS') or [
+    f'https://{host.lstrip(".")}' for host in ALLOWED_HOSTS
+    if host != '*' and host not in ('localhost', '127.0.0.1')
+]
+
+# Endurecimiento para produccion (HTTPS detras del proxy del hosting).
+if not DEBUG and not TESTING:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = env_bool('SECURE_SSL_REDIRECT', True)
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = int(os.getenv('SECURE_HSTS_SECONDS', '3600'))
+    SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
 
 # Application definition
 INSTALLED_APPS = [
@@ -82,6 +125,10 @@ ASGI_APPLICATION = 'german_automotores.asgi.application'
 # Integra Supabase PostgreSQL mediante DATABASE_URL.
 # Si DATABASE_URL esta vacio, utiliza SQLite como fallback local de desarrollo.
 DATABASE_URL = os.getenv('DATABASE_URL', '').strip()
+
+# Los tests nunca tocan la base real de Supabase: usan SQLite en memoria.
+if TESTING:
+    DATABASE_URL = ''
 
 if DATABASE_URL:
     try:
@@ -150,9 +197,38 @@ STORAGES = {
     },
 }
 
+# En tests no hay collectstatic, asi que se usa el storage simple (sin manifest).
+if TESTING:
+    STORAGES['staticfiles'] = {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'}
+
 # Media files (Vehicle uploads)
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+# Storage externo para fotos (Supabase Storage u otro compatible con S3).
+# En produccion el disco del servidor se borra en cada deploy, asi que las fotos
+# subidas desde el admin tienen que ir a un bucket. Se activa definiendo STORAGE_BUCKET.
+STORAGE_BUCKET = os.getenv('STORAGE_BUCKET', '').strip()
+if STORAGE_BUCKET and not TESTING:
+    STORAGES['default'] = {
+        'BACKEND': 'storages.backends.s3.S3Storage',
+        'OPTIONS': {
+            'bucket_name': STORAGE_BUCKET,
+            'endpoint_url': os.getenv('STORAGE_ENDPOINT_URL'),
+            'access_key': os.getenv('STORAGE_ACCESS_KEY'),
+            'secret_key': os.getenv('STORAGE_SECRET_KEY'),
+            'region_name': os.getenv('STORAGE_REGION', 'us-east-1'),
+            # Dominio publico del bucket, sin https://
+            # Supabase: <proyecto>.supabase.co/storage/v1/object/public/<bucket>
+            'custom_domain': os.getenv('STORAGE_PUBLIC_DOMAIN') or None,
+            'querystring_auth': False,
+            'file_overwrite': False,
+            'default_acl': None,
+        },
+    }
+elif not DEBUG and not TESTING:
+    print('[German Automotores] AVISO: sin STORAGE_BUCKET las fotos subidas se guardan '
+          'en el disco del servidor y se pierden en cada deploy.')
 
 # Default primary key field type
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
