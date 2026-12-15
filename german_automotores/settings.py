@@ -104,6 +104,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'apps.core.middleware.DemoNoIndexMiddleware',
 ]
 
 ROOT_URLCONF = 'german_automotores.urls'
@@ -253,9 +254,17 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # Concesionaria Metadata
 DEALERSHIP_NAME = os.getenv('DEALERSHIP_NAME', 'Germán Automotores')
 DEALERSHIP_CITY = os.getenv('DEALERSHIP_CITY', 'Río Cuarto, Córdoba')
-DEALERSHIP_ADDRESS = os.getenv('DEALERSHIP_ADDRESS', 'Av. Principal 1234, Río Cuarto, Córdoba')
+# Datos de la agencia: vacios hasta que la concesionaria los confirme (no se inventan)
+DEALERSHIP_ADDRESS = os.getenv('DEALERSHIP_ADDRESS', '').strip()
+if 'Principal 1234' in DEALERSHIP_ADDRESS:  # direccion de ejemplo de versiones anteriores
+    DEALERSHIP_ADDRESS = ''
 DEALERSHIP_WHATSAPP = os.getenv('DEALERSHIP_WHATSAPP', '5493584156833')
 DEALERSHIP_CURRENCY = os.getenv('DEALERSHIP_CURRENCY', 'ARS')
 DEALERSHIP_CURRENCY_SYMBOL = os.getenv('DEALERSHIP_CURRENCY_SYMBOL', '$')
-DEALERSHIP_ADVISOR_NAME = os.getenv('DEALERSHIP_ADVISOR_NAME', 'Germán')
-DEALERSHIP_HOURS = os.getenv('DEALERSHIP_HOURS', 'Lun a Vie 9 a 12:30 y 16 a 20 · Sáb 9 a 13')
+DEALERSHIP_ADVISOR_NAME = os.getenv('DEALERSHIP_ADVISOR_NAME', '').strip()
+DEALERSHIP_HOURS = os.getenv('DEALERSHIP_HOURS', '').strip()
+DEALERSHIP_EMAIL = os.getenv('DEALERSHIP_EMAIL', '').strip()
+
+# Modo demostracion: franja visible, sin indexar en buscadores y datos marcados
+# como de ejemplo. Se apaga con DEMO_MODE=False cuando la agencia lo adopte.
+DEMO_MODE = env_bool('DEMO_MODE', True)

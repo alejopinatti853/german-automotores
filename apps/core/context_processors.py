@@ -17,11 +17,13 @@ def dealership_info(request):
     return {
         'DEALERSHIP_NAME': getattr(settings, 'DEALERSHIP_NAME', 'Germán Automotores'),
         'DEALERSHIP_CITY': getattr(settings, 'DEALERSHIP_CITY', 'Río Cuarto, Córdoba'),
-        'DEALERSHIP_ADDRESS': getattr(settings, 'DEALERSHIP_ADDRESS', 'Av. Principal 1234, Río Cuarto, Córdoba'),
+        'DEALERSHIP_ADDRESS': getattr(settings, 'DEALERSHIP_ADDRESS', ''),
+        'DEALERSHIP_EMAIL': getattr(settings, 'DEALERSHIP_EMAIL', ''),
+        'DEMO_MODE': getattr(settings, 'DEMO_MODE', False),
         'DEALERSHIP_WHATSAPP': getattr(settings, 'DEALERSHIP_WHATSAPP', '5493584156833'),
         'DEALERSHIP_CURRENCY': getattr(settings, 'DEALERSHIP_CURRENCY', 'ARS'),
         'DEALERSHIP_CURRENCY_SYMBOL': getattr(settings, 'DEALERSHIP_CURRENCY_SYMBOL', '$'),
         'financing': _financing(),
-        'DEALERSHIP_ADVISOR_NAME': getattr(settings, 'DEALERSHIP_ADVISOR_NAME', 'Germán'),
+        'DEALERSHIP_ADVISOR_NAME': getattr(settings, 'DEALERSHIP_ADVISOR_NAME', ''),
         'DEALERSHIP_HOURS': getattr(settings, 'DEALERSHIP_HOURS', ''),
     }

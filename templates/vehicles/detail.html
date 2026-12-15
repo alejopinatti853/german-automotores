@@ -191,7 +191,7 @@
                         </button>
                     </div>
                 </div>
-                <p class="calc-disclaimer tnum">TNA de referencia {{ financing.annual_rate_pct|floatformat:"-2" }}%. Anticipo mínimo {{ financing.min_down_pct }}% (efectivo + usado). {{ financing.disclaimer }}</p>
+                <p class="calc-disclaimer tnum">{% if DEMO_MODE %}Valores de ejemplo. {% endif %}TNA de referencia {{ financing.annual_rate_pct|floatformat:"-2" }}%. Anticipo mínimo {{ financing.min_down_pct }}% (efectivo + usado). {{ financing.disclaimer }}</p>
             </section>
             {% endif %}
 
@@ -233,7 +233,7 @@
                 {% if vehicle.status == 'SOLD' %}
                 <p class="buy-sold">Esta unidad ya se vendió. <a href="{% url 'vehicles:catalog' %}?brand={{ vehicle.brand.id }}">Ver otras {{ vehicle.brand.name }}</a>.</p>
                 {% else %}
-                <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}?text={% filter urlencode %}Hola {{ DEALERSHIP_ADVISOR_NAME }}, quiero coordinar un test drive del {{ vehicle.title }} ({{ vehicle.year }}, Ref #{{ vehicle.pk }}). ¿Qué día y horario tienen disponible?{% endfilter %}"
+                <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}?text={% filter urlencode %}Hola{% if DEALERSHIP_ADVISOR_NAME %} {{ DEALERSHIP_ADVISOR_NAME }}{% endif %}, quiero coordinar un test drive del {{ vehicle.title }} ({{ vehicle.year }}, Ref #{{ vehicle.pk }}). ¿Qué día y horario tienen disponible?{% endfilter %}"
                    target="_blank" rel="noopener" class="btn-whatsapp-giant mb-2">
                     <i class="bi bi-calendar-check"></i>
                     <span>Agendá tu test drive</span>
@@ -244,10 +244,10 @@
                 {% endif %}
 
                 <div class="advisor-block">
-                    <span class="advisor-avatar" aria-hidden="true">{{ DEALERSHIP_ADVISOR_NAME|slice:":1" }}</span>
+                    <span class="advisor-avatar" aria-hidden="true">{{ DEALERSHIP_ADVISOR_NAME|default:DEALERSHIP_NAME|slice:":1" }}</span>
                     <div>
-                        <strong>Te atiende {{ DEALERSHIP_ADVISOR_NAME }}</strong>
-                        <span>{{ DEALERSHIP_ADDRESS }}</span>
+                        <strong>{% if DEALERSHIP_ADVISOR_NAME %}Te atiende {{ DEALERSHIP_ADVISOR_NAME }}{% else %}Hablá con un asesor{% endif %}</strong>
+                        <span>{{ DEALERSHIP_ADDRESS|default:DEALERSHIP_CITY }}</span>
                         {% if DEALERSHIP_HOURS %}<span>{{ DEALERSHIP_HOURS }}</span>{% endif %}
                     </div>
                 </div>
@@ -255,7 +255,7 @@
                 <ul class="buy-facts">
                     <li>Tomamos tu usado como parte de pago</li>
                     <li>Financiación prendaria en cuotas fijas</li>
-                    <li>Informe de dominio a disposición</li>
+                    <li>Respuesta por WhatsApp</li>
                 </ul>
 
                 <details class="buy-form">

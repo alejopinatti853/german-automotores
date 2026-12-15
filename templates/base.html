@@ -36,16 +36,26 @@
     <meta name="twitter:card" content="summary_large_image">
     {% endif %}
 
+    {% if DEMO_MODE %}<meta name="robots" content="noindex, nofollow">{% endif %}
     {% block extra_head %}{% endblock %}
 </head>
 <body class="d-flex flex-column min-vh-100">
+
+    {% if DEMO_MODE %}
+    <div class="demo-bar" role="note">
+        <div class="container">
+            <strong>Propuesta de sitio web para {{ DEALERSHIP_NAME }}</strong>
+            <span>Versión de demostración: los autos, precios y condiciones son de ejemplo.</span>
+        </div>
+    </div>
+    {% endif %}
 
     <!-- Topbar info -->
     <div class="site-topbar">
         <div class="container d-flex justify-content-between align-items-center flex-wrap gap-2">
             <div class="d-flex align-items-center gap-3">
                 <span><i class="bi bi-geo-alt-fill text-primary me-1"></i> {{ DEALERSHIP_CITY }}</span>
-                <span class="d-none d-md-inline"><i class="bi bi-clock-fill text-primary me-1"></i> {{ DEALERSHIP_HOURS }}</span>
+                {% if DEALERSHIP_HOURS %}<span class="d-none d-md-inline"><i class="bi bi-clock-fill text-primary me-1"></i> {{ DEALERSHIP_HOURS }}</span>{% endif %}
             </div>
             <div class="d-flex align-items-center gap-3">
                 <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}" target="_blank" class="text-decoration-none d-inline-flex align-items-center gap-1">
@@ -81,7 +91,7 @@
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'about' %}active{% endif %}" href="{% url 'core:about' %}">Nosotros</a>
+                        <a class="nav-link {% if request.resolver_match.url_name == 'about' %}active{% endif %}" href="{% url 'core:about' %}">La agencia</a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link {% if request.resolver_match.url_name == 'contact' %}active{% endif %}" href="{% url 'core:contact' %}">Contacto</a>
@@ -133,78 +143,44 @@
         </div>
     </div>
 
-    <!-- Corporate Footer -->
+    <!-- Pie -->
     <footer class="site-footer">
         <div class="container">
             <div class="row g-4">
-                <div class="col-lg-4 col-md-6">
+                <div class="col-lg-5 col-md-12">
                     <div class="brand-logo-text text-white mb-3">
                         <span class="text-white">GERMÁN</span>
                         <span class="brand-pill-tag">Automotores</span>
                     </div>
-                    <p class="text-slate-400 small mb-4 pe-lg-3">
-                        Concesionaria líder en compra, venta y consignación de vehículos usados seleccionados en Río Cuarto y sur de Córdoba. Garantía técnica, transparencia y atención personalizada.
+                    <p class="text-slate-400 small mb-0 pe-lg-5">
+                        Autos usados y 0 km en {{ DEALERSHIP_CITY }}. Mirá el stock, simulá la financiación y consultá cada unidad directo por WhatsApp.
                     </p>
-                    <div class="d-flex gap-3">
-                        <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}" target="_blank" class="btn btn-sm btn-outline-light rounded-circle p-2 d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
-                            <i class="bi bi-whatsapp text-success"></i>
-                        </a>
-                        <a href="#" class="btn btn-sm btn-outline-light rounded-circle p-2 d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
-                            <i class="bi bi-instagram"></i>
-                        </a>
-                        <a href="#" class="btn btn-sm btn-outline-light rounded-circle p-2 d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
-                            <i class="bi bi-facebook"></i>
-                        </a>
-                    </div>
                 </div>
 
-                <div class="col-lg-2 col-md-6">
+                <div class="col-lg-3 col-md-6">
                     <h6>Secciones</h6>
                     <ul class="list-unstyled d-flex flex-column gap-2 small mb-0">
-                        <li><a href="{% url 'core:home' %}">Inicio</a></li>
-                        <li><a href="{% url 'vehicles:catalog' %}">Catálogo de Autos</a></li>
-                        <li><a href="{% url 'core:about' %}">Sobre Nosotros</a></li>
-                        <li><a href="{% url 'core:contact' %}">Contacto y Ubicación</a></li>
-                        <li><a href="/admin/">Acceso Asesores</a></li>
+                        <li><a href="{% url 'vehicles:catalog' %}">Autos en stock</a></li>
+                        <li><a href="{% url 'vehicles:compare' %}">Comparar autos</a></li>
+                        <li><a href="{% url 'core:about' %}">La agencia</a></li>
+                        <li><a href="{% url 'core:contact' %}">Contacto</a></li>
                     </ul>
                 </div>
 
-                <div class="col-lg-3 col-md-6">
-                    <h6>Servicios</h6>
+                <div class="col-lg-4 col-md-6">
+                    <h6>Contacto</h6>
                     <ul class="list-unstyled d-flex flex-column gap-2 small mb-0">
-                        <li><i class="bi bi-check2 text-primary me-1"></i> Venta de usados seleccionados</li>
-                        <li><i class="bi bi-check2 text-primary me-1"></i> Consignación de vehículos</li>
-                        <li><i class="bi bi-check2 text-primary me-1"></i> Financiación prendaria</li>
-                        <li><i class="bi bi-check2 text-primary me-1"></i> Gestión y transferencia ágil</li>
-                    </ul>
-                </div>
-
-                <div class="col-lg-3 col-md-6">
-                    <h6>Showroom Central</h6>
-                    <ul class="list-unstyled d-flex flex-column gap-2 small mb-0">
-                        <li>
-                            <i class="bi bi-geo-alt-fill text-primary me-2"></i>
-                            {{ DEALERSHIP_ADDRESS }}
-                        </li>
-                        <li>
-                            <i class="bi bi-whatsapp text-success me-2"></i>
-                            WhatsApp: +{{ DEALERSHIP_WHATSAPP }}
-                        </li>
-                        <li>
-                            <i class="bi bi-clock text-primary me-2"></i>
-                            {{ DEALERSHIP_HOURS }}
-                        </li>
+                        <li><a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}" target="_blank" rel="noopener">WhatsApp +{{ DEALERSHIP_WHATSAPP }}</a></li>
+                        {% if DEALERSHIP_ADDRESS %}<li>{{ DEALERSHIP_ADDRESS }}</li>{% else %}<li>{{ DEALERSHIP_CITY }}</li>{% endif %}
+                        {% if DEALERSHIP_HOURS %}<li>{{ DEALERSHIP_HOURS }}</li>{% endif %}
+                        {% if DEALERSHIP_EMAIL %}<li><a href="mailto:{{ DEALERSHIP_EMAIL }}">{{ DEALERSHIP_EMAIL }}</a></li>{% endif %}
                     </ul>
                 </div>
             </div>
 
             <div class="footer-bottom-bar d-flex justify-content-between align-items-center flex-wrap gap-2 text-slate-500">
-                <div>
-                    &copy; {% now "Y" %} {{ DEALERSHIP_NAME }}. Todos los derechos reservados.
-                </div>
-                <div>
-                    Río Cuarto, Córdoba, Argentina.
-                </div>
+                <div>&copy; {% now "Y" %} {{ DEALERSHIP_NAME }}</div>
+                <a href="/admin/">Acceso asesores</a>
             </div>
         </div>
     </footer>

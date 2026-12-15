@@ -1,3 +1,5 @@
+from django.conf import settings
+from django.http import HttpResponse
 from django.views.generic import TemplateView
 from apps.vehicles.models import Vehicle, Brand
 from .utils import absolute_image_url
@@ -46,5 +48,25 @@ class HomeView(TemplateView):
 class AboutView(TemplateView):
     template_name = 'core/about.html'
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        available = Vehicle.objects.filter(status='AVAILABLE')
+        # Solo datos reales que salen del stock cargado
+        context['total_stock'] = available.count()
+        context['brand_count'] = available.values('brand').distinct().count()
+        context['body_count'] = available.values('body_type').distinct().count()
+        context['photo_vehicle'] = next(
+            (v for v in available.filter(is_featured=True).select_related('brand').prefetch_related('images')
+             if v.cover_image), None)
+        return context
+
 class ContactView(TemplateView):
     template_name = 'core/contact.html'
+
+
+def robots_txt(request):
+    if getattr(settings, 'DEMO_MODE', False):
+        body = "User-agent: *\nDisallow: /\n"
+    else:
+        body = "User-agent: *\nDisallow: /admin/\nDisallow: /consultas/\n"
+    return HttpResponse(body, content_type='text/plain')

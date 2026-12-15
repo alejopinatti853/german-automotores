@@ -28,12 +28,12 @@ class CoreViewsTestCase(TestCase):
     def test_about_page(self):
         response = self.client.get(reverse('core:about'))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Sobre Nosotros')
+        self.assertContains(response, 'Cómo comprar')
 
     def test_contact_page(self):
         response = self.client.get(reverse('core:contact'))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Contacto y Ubicación')
+        self.assertContains(response, 'Dejanos tu consulta')
 
     def test_home_with_external_image_only(self):
         """La home no debe romperse si la foto de portada es solo una URL externa."""
@@ -46,3 +46,21 @@ class CoreViewsTestCase(TestCase):
         response = self.client.get(reverse('core:home'))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'https://images.example.com/corolla.jpg')
+
+
+class DemoModeTestCase(TestCase):
+    def test_demo_on_shows_bar_and_blocks_indexing(self):
+        from django.test import override_settings
+        with override_settings(DEMO_MODE=True):
+            response = self.client.get(reverse('core:home'))
+            self.assertContains(response, 'Versión de demostración')
+            self.assertEqual(response['X-Robots-Tag'], 'noindex, nofollow')
+            self.assertContains(self.client.get('/robots.txt'), 'Disallow: /')
+
+    def test_demo_off_is_clean(self):
+        from django.test import override_settings
+        with override_settings(DEMO_MODE=False):
+            response = self.client.get(reverse('core:home'))
+            self.assertNotContains(response, 'Versión de demostración')
+            self.assertFalse(response.has_header('X-Robots-Tag'))
+            self.assertContains(self.client.get('/robots.txt'), 'Disallow: /admin/')

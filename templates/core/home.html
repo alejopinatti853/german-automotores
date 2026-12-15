@@ -14,11 +14,11 @@
                 <p class="home-kicker tnum">
                     {{ DEALERSHIP_CITY }} <span class="kicker-sep"></span> {{ total_stock }} unidad{{ total_stock|pluralize:"es" }} en salón
                 </p>
-                <h1 class="hero-title mb-3">Usados seleccionados,<br>listos para <span class="text-primary">transferir</span>.</h1>
+                <h1 class="hero-title mb-3">Usados y 0 km,<br>en <span class="text-primary">Río Cuarto</span>.</h1>
                 <ul class="hero-facts">
                     <li>Tomamos tu usado</li>
                     <li>Financiación en cuotas fijas</li>
-                    <li>Entrega inmediata</li>
+                    <li>Consultas por WhatsApp</li>
                 </ul>
             </div>
 
@@ -192,7 +192,7 @@
                         </div>
                     </li>
                 </ol>
-                <p class="finance-note">Sujeto a aprobación crediticia. Condiciones vigentes al momento de la consulta.</p>
+                <p class="finance-note">{% if DEMO_MODE %}Valores de ejemplo: se ajustan a las condiciones de la agencia. {% endif %}Sujeto a aprobación crediticia.</p>
             </div>
         </div>
     </div>

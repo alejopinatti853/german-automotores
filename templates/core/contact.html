@@ -1,117 +1,89 @@
 {% extends 'base.html' %}
-{% load static %}
 
-{% block title %}Contacto y Ubicación | {{ DEALERSHIP_NAME }}{% endblock %}
+{% block title %}Contacto | {{ DEALERSHIP_NAME }}{% endblock %}
+{% block meta_description %}Contacto de {{ DEALERSHIP_NAME }} en {{ DEALERSHIP_CITY }}: WhatsApp{% if DEALERSHIP_ADDRESS %}, dirección{% endif %} y formulario de consulta.{% endblock %}
 
 {% block content %}
-<div class="bg-dark text-white py-5 mb-5 border-bottom border-secondary">
-    <div class="container text-center">
-        <span class="badge bg-warning text-dark text-uppercase px-3 py-2 fw-bold mb-2 tracking-wider">
-            Estamos para ayudarte
-        </span>
-        <h1 class="display-5 fw-black">Contacto y Ubicación</h1>
-        <p class="lead text-white-50 max-w-xl mx-auto">
-            Vení a conocer nuestro salón de ventas en Río Cuarto o contactanos por WhatsApp y redes sociales.
-        </p>
+<div class="detail-crumbs">
+    <div class="container">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a href="{% url 'core:home' %}">Inicio</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Contacto</li>
+            </ol>
+        </nav>
     </div>
 </div>
 
-<div class="container mb-5">
-    <div class="row g-5">
-        <!-- Contact Info -->
+<div class="container contact-page">
+    <header class="catalog-head px-0">
+        <span class="home-kicker">{{ DEALERSHIP_CITY }}</span>
+        <h1 class="section-title">Contacto</h1>
+    </header>
+
+    <div class="row g-4 g-lg-5">
         <div class="col-lg-5">
-            <div class="card border-0 shadow-sm rounded-3 p-4 bg-white mb-4">
-                <h4 class="fw-bold mb-4 text-dark">Información de Contacto</h4>
+            <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}?text={% filter urlencode %}Hola {{ DEALERSHIP_NAME }}, quería hacerles una consulta.{% endfilter %}"
+               target="_blank" rel="noopener" class="contact-whatsapp">
+                <span class="contact-whatsapp-label">La forma más rápida</span>
+                <strong><i class="bi bi-whatsapp"></i> Escribinos por WhatsApp</strong>
+                <span class="tnum">+{{ DEALERSHIP_WHATSAPP }}</span>
+            </a>
 
-                <div class="d-flex align-items-start gap-3 mb-4">
-                    <div class="p-3 bg-primary-subtle text-primary rounded-3">
-                        <i class="bi bi-geo-alt-fill fs-4"></i>
-                    </div>
-                    <div>
-                        <strong class="d-block text-dark">Showroom Central</strong>
-                        <span class="text-secondary small">{{ DEALERSHIP_ADDRESS }}</span>
-                    </div>
+            <dl class="contact-list">
+                <div>
+                    <dt>Dirección</dt>
+                    <dd>
+                        {% if DEALERSHIP_ADDRESS %}
+                        {{ DEALERSHIP_ADDRESS }}
+                        <a href="https://www.google.com/maps/search/?api=1&query={{ DEALERSHIP_ADDRESS|urlencode }}" target="_blank" rel="noopener" class="d-block small mt-1">Cómo llegar ↗</a>
+                        {% else %}
+                        {{ DEALERSHIP_CITY }}{% if DEMO_MODE %} <span class="demo-inline">dirección a confirmar</span>{% endif %}
+                        {% endif %}
+                    </dd>
                 </div>
-
-                <div class="d-flex align-items-start gap-3 mb-4">
-                    <div class="p-3 bg-success-subtle text-success rounded-3">
-                        <i class="bi bi-whatsapp fs-4"></i>
-                    </div>
-                    <div>
-                        <strong class="d-block text-dark">WhatsApp / Teléfono</strong>
-                        <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}" target="_blank" class="text-success text-decoration-none small fw-bold">
-                            +{{ DEALERSHIP_WHATSAPP }}
-                        </a>
-                        <span class="d-block text-muted fs-8">Atención rápida para consultas y turnos</span>
-                    </div>
+                <div>
+                    <dt>Horarios</dt>
+                    <dd>{% if DEALERSHIP_HOURS %}{{ DEALERSHIP_HOURS }}{% else %}Consultá por WhatsApp{% if DEMO_MODE %} <span class="demo-inline">horario a confirmar</span>{% endif %}{% endif %}</dd>
                 </div>
-
-                <div class="d-flex align-items-start gap-3 mb-4">
-                    <div class="p-3 bg-warning-subtle text-warning rounded-3">
-                        <i class="bi bi-clock-fill fs-4"></i>
-                    </div>
-                    <div>
-                        <strong class="d-block text-dark">Horarios de Atención</strong>
-                        <span class="text-secondary small d-block">Lunes a Viernes: 9:00 a 12:30 y 16:00 a 20:00 hs</span>
-                        <span class="text-secondary small d-block">Sábados: 9:00 a 13:00 hs</span>
-                    </div>
+                {% if DEALERSHIP_EMAIL %}
+                <div>
+                    <dt>Email</dt>
+                    <dd><a href="mailto:{{ DEALERSHIP_EMAIL }}">{{ DEALERSHIP_EMAIL }}</a></dd>
                 </div>
-
-                <div class="d-flex align-items-start gap-3">
-                    <div class="p-3 bg-info-subtle text-info rounded-3">
-                        <i class="bi bi-envelope-fill fs-4"></i>
-                    </div>
-                    <div>
-                        <strong class="d-block text-dark">Correo Electrónico</strong>
-                        <span class="text-secondary small">ventas@germanautomotores.com.ar</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Fast WhatsApp Box -->
-            <div class="card border-0 shadow-sm rounded-3 p-4 bg-success text-white text-center">
-                <i class="bi bi-whatsapp display-4 mb-2"></i>
-                <h5 class="fw-bold">¿Querés una respuesta inmediata?</h5>
-                <p class="small text-white-50 mb-3">Escribinos directamente al WhatsApp y uno de nuestros asesores te atenderá ahora mismo.</p>
-                <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}?text=Hola%20Germ%C3%A1n%20Automotores,%20quisiera%20hacerles%20una%20consulta" target="_blank" class="btn btn-light text-success fw-bold rounded-pill shadow-sm">
-                    Abrir chat de WhatsApp
-                </a>
-            </div>
+                {% endif %}
+            </dl>
         </div>
 
-        <!-- Contact Form -->
         <div class="col-lg-7">
-            <div class="card border-0 shadow-sm rounded-3 p-4 p-md-5 bg-white">
-                <h4 class="fw-bold mb-2 text-dark">Envianos un mensaje</h4>
-                <p class="text-muted small mb-4">Completá el formulario a continuación y nos contactaremos con vos a la brevedad.</p>
-
+            <section class="contact-form-box">
+                <h2 class="detail-section-title mb-1">Dejanos tu consulta</h2>
+                <p class="text-muted mb-4">Te respondemos por WhatsApp o por teléfono.</p>
                 <form action="{% url 'inquiries:create' %}" method="post">
                     {% csrf_token %}
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold text-secondary">Nombre y Apellido *</label>
-                            <input type="text" name="full_name" class="form-control" placeholder="Ej: Juan Pérez" required>
+                            <label class="filter-group-label" for="cName">Nombre</label>
+                            <input id="cName" type="text" name="full_name" class="form-control form-control-corporate" required autocomplete="name">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold text-secondary">Teléfono / Celular *</label>
-                            <input type="text" name="phone" class="form-control" placeholder="Ej: 358 1234567" required>
+                            <label class="filter-group-label" for="cPhone">Teléfono</label>
+                            <input id="cPhone" type="tel" name="phone" class="form-control form-control-corporate" placeholder="358 1234567" required autocomplete="tel">
                         </div>
                         <div class="col-12">
-                            <label class="form-label small fw-semibold text-secondary">Correo Electrónico (opcional)</label>
-                            <input type="email" name="email" class="form-control" placeholder="juanperez@ejemplo.com">
+                            <label class="filter-group-label" for="cEmail">Email (opcional)</label>
+                            <input id="cEmail" type="email" name="email" class="form-control form-control-corporate" autocomplete="email">
                         </div>
                         <div class="col-12">
-                            <label class="form-label small fw-semibold text-secondary">Mensaje / Consulta *</label>
-                            <textarea name="message" class="form-control" rows="5" placeholder="Escribí aquí tu consulta (modelo de interés, tasación de tu usado, opciones de financiación...)" required></textarea>
+                            <label class="filter-group-label" for="cMsg">Consulta</label>
+                            <textarea id="cMsg" name="message" class="form-control form-control-corporate" rows="4" placeholder="Qué auto buscás, si tenés usado para entregar, cómo querés pagar…" required></textarea>
                         </div>
-                        <div class="col-12 mt-4">
-                            <button type="submit" class="btn btn-primary btn-lg w-100 fw-bold rounded-3 shadow-sm">
-                                <i class="bi bi-send-fill me-2"></i> Enviar Mensaje
-                            </button>
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-primary px-4 py-2">Enviar consulta</button>
                         </div>
                     </div>
                 </form>
-            </div>
+            </section>
         </div>
     </div>
 </div>
