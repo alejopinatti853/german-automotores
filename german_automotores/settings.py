@@ -235,6 +235,11 @@ if STORAGE_BUCKET and not TESTING:
             'querystring_auth': False,
             'file_overwrite': False,
             'default_acl': None,
+            # Supabase exige rutas tipo <endpoint>/<bucket>/<archivo> y firma v4
+            'addressing_style': 'path',
+            'signature_version': 's3v4',
+            # Las fotos no cambian: el navegador puede guardarlas un año
+            'object_parameters': {'CacheControl': 'public, max-age=31536000, immutable'},
         },
     }
 elif not DEBUG and not TESTING:
