@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+
+{% block title %}Comparar autos | {{ DEALERSHIP_NAME }}{% endblock %}
+{% block extra_head %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+<div class="detail-crumbs">
+    <div class="container">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a href="{% url 'core:home' %}">Inicio</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'vehicles:catalog' %}">Catálogo</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Comparar</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="container compare-page" data-compare-page data-ids="{{ compare_ids }}">
+    <header class="catalog-head px-0">
+        <span class="home-kicker tnum">{{ vehicles|length }} de 3 unidades</span>
+        <h1 class="section-title">Comparar autos</h1>
+    </header>
+
+    {% if vehicles %}
+    {% if vehicles|length > 1 %}<p class="compare-swipe-hint d-md-none">Deslizá la tabla para ver las otras unidades.</p>{% endif %}
+    <div class="compare-scroll">
+        <table class="compare-table tnum" style="--cols: {{ vehicles|length }};">
+            <thead>
+                <tr>
+                    <th scope="col" class="compare-label-col"><span class="visually-hidden">Dato</span></th>
+                    {% for v, remove_url in columns %}
+                    <th scope="col">
+                        <a href="{{ v.get_absolute_url }}" class="compare-photo">
+                            {% if v.cover_image %}<img src="{{ v.cover_image.best_url }}" alt="{{ v.title }}" loading="lazy">{% endif %}
+                        </a>
+                        <span class="card-tagline">{{ v.year }}{% if v.version %} · {{ v.version }}{% endif %}</span>
+                        <a href="{{ v.get_absolute_url }}" class="compare-name">{{ v.brand.name }} {{ v.model_name }}</a>
+                        {% if v.status == 'RESERVED' %}<span class="badge-status-reserved">Reservado</span>{% elif v.status == 'SOLD' %}<span class="badge-status-reserved">Vendido</span>{% endif %}
+                        <a href="{% if remove_url == '?ids=' %}{% url 'vehicles:compare' %}{% else %}{{ remove_url }}{% endif %}" class="compare-remove">Quitar</a>
+                    </th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for label, cells in rows %}
+                <tr>
+                    <th scope="row">{{ label }}</th>
+                    {% for value, is_best in cells %}
+                    <td{% if is_best %} class="is-best"{% endif %}>{{ value }}{% if is_best %} <span class="visually-hidden">(mejor)</span>{% endif %}</td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+                {% if equipment %}
+                <tr>
+                    <th scope="row">Seguridad</th>
+                    {% for v in vehicles %}
+                    <td>{% if v.safety_list %}<ul class="compare-list">{% for i in v.safety_list %}<li>{{ i }}</li>{% endfor %}</ul>{% else %}—{% endif %}</td>
+                    {% endfor %}
+                </tr>
+                <tr>
+                    <th scope="row">Confort</th>
+                    {% for v in vehicles %}
+                    <td>{% if v.comfort_list %}<ul class="compare-list">{% for i in v.comfort_list %}<li>{{ i }}</li>{% endfor %}</ul>{% else %}—{% endif %}</td>
+                    {% endfor %}
+                </tr>
+                {% endif %}
+                <tr class="compare-actions">
+                    <th scope="row"><span class="visually-hidden">Acciones</span></th>
+                    {% for v in vehicles %}
+                    <td>
+                        <a href="{{ v.get_absolute_url }}" class="btn btn-outline-dark w-100 mb-2">Ver ficha</a>
+                        <a href="{% url 'inquiries:whatsapp_redirect' v.id %}" target="_blank" rel="nofollow noopener" class="btn btn-primary w-100 d-flex align-items-center justify-content-center gap-2">
+                            <i class="bi bi-whatsapp"></i> Consultar
+                        </a>
+                    </td>
+                    {% endfor %}
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    {% if vehicles|length > 1 %}<p class="calc-disclaimer">En azul, el menor precio, el menor kilometraje y el año más nuevo.</p>{% endif %}
+    {% if vehicles|length < 3 %}
+    <p class="mt-3"><a href="{% url 'vehicles:catalog' %}" class="section-link">Sumar otra unidad desde el catálogo</a></p>
+    {% endif %}
+    {% else %}
+    <div class="catalog-empty">
+        <h2 class="section-title">Todavía no elegiste autos</h2>
+        <p>En el catálogo, tocá <strong>Comparar</strong> en hasta 3 unidades y vas a verlas acá lado a lado.</p>
+        <a href="{% url 'vehicles:catalog' %}" class="btn btn-primary">Ir al catálogo</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

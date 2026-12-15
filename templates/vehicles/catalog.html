@@ -4,29 +4,21 @@
 {% block title %}Catálogo de Autos Usados | {{ DEALERSHIP_NAME }}{% endblock %}
 
 {% block content %}
-<!-- Showroom Header -->
-<section class="bg-white border-bottom py-4 mb-4">
+<!-- Encabezado -->
+<div class="detail-crumbs">
     <div class="container">
-        <div class="row align-items-center justify-content-between g-3">
-            <div class="col-md-7">
-                <nav aria-label="breadcrumb">
-                    <ol class="breadcrumb mb-1 text-xs">
-                        <li class="breadcrumb-item"><a href="{% url 'core:home' %}" class="text-decoration-none text-muted">Inicio</a></li>
-                        <li class="breadcrumb-item active text-primary fw-semibold" aria-current="page">Catálogo Digital</li>
-                    </ol>
-                </nav>
-                <h1 class="h3 fw-bold text-slate-900 mb-1">Catálogo de Vehículos Usados</h1>
-                <p class="text-muted small mb-0">Unidades seleccionadas, verificadas mecánicamente y listas para transferir en Río Cuarto.</p>
-            </div>
-            <div class="col-md-5 text-md-end">
-                <div class="d-inline-flex align-items-center gap-2 px-3 py-2 bg-light rounded-pill border">
-                    <span class="pulse-dot bg-success"></span>
-                    <span class="small fw-bold text-slate-700">Stock actualizado hoy</span>
-                </div>
-            </div>
-        </div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a href="{% url 'core:home' %}">Inicio</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Catálogo</li>
+            </ol>
+        </nav>
     </div>
-</section>
+</div>
+<header class="container catalog-head">
+    <span class="home-kicker tnum">{{ DEALERSHIP_CITY }} · {{ total_results }} unidad{{ total_results|pluralize:"es" }}</span>
+    <h1 class="section-title">Autos en stock</h1>
+</header>
 
 <!-- Main Catalog Content -->
 <div class="container mb-5">
@@ -34,11 +26,15 @@
         
         <!-- Filter Panel (Sidebar) -->
         <aside class="col-lg-3">
-            <div class="filter-card-corporate sticky-top" style="top: 85px; z-index: 10;">
+          <div class="offcanvas-lg offcanvas-start" tabindex="-1" id="filtersPanel" aria-labelledby="filtersPanelLabel">
+            <div class="offcanvas-header d-lg-none">
+                <h2 class="section-title mb-0" id="filtersPanelLabel">Filtros</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#filtersPanel" aria-label="Cerrar filtros"></button>
+            </div>
+            <div class="offcanvas-body">
+            <div class="filter-card-corporate">
                 <div class="filter-card-title">
-                    <span class="d-flex align-items-center gap-2">
-                        <i class="bi bi-sliders text-primary"></i> Filtros de Stock
-                    </span>
+                    <span>Filtrar</span>
                     <a href="{% url 'vehicles:catalog' %}" class="text-muted small text-decoration-none hover-primary fw-medium">
                         Limpiar
                     </a>
@@ -140,11 +136,13 @@
                         <input type="hidden" name="order" value="{{ current_order }}">
                     {% endif %}
 
-                    <button type="submit" class="btn btn-primary w-100 py-2 fw-bold rounded-2 shadow-sm d-flex align-items-center justify-content-center gap-2">
-                        <i class="bi bi-funnel-fill"></i> Aplicar Filtros
+                    <button type="submit" class="btn btn-primary w-100 py-2 fw-bold">
+                        Ver resultados
                     </button>
                 </form>
             </div>
+            </div>
+          </div>
         </aside>
 
         <!-- Catalog Results List -->
@@ -152,13 +150,13 @@
             
             <!-- Controls Sort & Count Bar -->
             <div class="catalog-sort-bar d-flex justify-content-between align-items-center flex-wrap gap-3">
-                <div class="d-flex align-items-center gap-2">
-                    <span class="text-muted small">Vehículos disponibles:</span>
-                    <strong class="text-slate-900 fs-6">{{ total_results }}</strong>
-                </div>
+                <button type="button" class="btn btn-outline-dark d-lg-none d-inline-flex align-items-center gap-2" data-bs-toggle="offcanvas" data-bs-target="#filtersPanel" aria-controls="filtersPanel">
+                    <i class="bi bi-sliders"></i> Filtros{% if active_filters %} <span class="filter-count tnum">{{ active_filters|length }}</span>{% endif %}
+                </button>
+                <span class="d-none d-lg-inline text-muted small tnum"><strong class="text-slate-900">{{ total_results }}</strong> resultado{{ total_results|pluralize }}</span>
 
                 <div class="d-flex align-items-center gap-2">
-                    <label for="sortDropdown" class="small text-muted fw-semibold mb-0 text-nowrap">Ordenar por:</label>
+                    <label for="sortDropdown" class="small text-muted fw-semibold mb-0 text-nowrap">Ordenar</label>
                     <select id="sortDropdown" class="form-select form-select-sm form-select-corporate w-auto" onchange="updateSort(this.value)">
                         <option value="-created_at" {% if current_order == '-created_at' %}selected{% endif %}>Más recientes</option>
                         <option value="price_asc" {% if current_order == 'price_asc' %}selected{% endif %}>Menor precio</option>
@@ -169,6 +167,15 @@
                 </div>
             </div>
 
+            {% if active_filters %}
+            <div class="filter-chips" aria-label="Filtros aplicados">
+                {% for chip in active_filters %}
+                <a href="{{ chip.remove_url }}" class="filter-chip" aria-label="Quitar filtro {{ chip.label }}">{{ chip.label }} <i class="bi bi-x-lg"></i></a>
+                {% endfor %}
+                <a href="{% url 'vehicles:catalog' %}" class="filter-chips-clear">Limpiar todo</a>
+            </div>
+            {% endif %}
+
             <!-- Vehicles Cards Grid -->
             <div class="row g-4">
                 {% for vehicle in vehicles %}
@@ -176,16 +183,14 @@
                     {% include "vehicles/_vehicle_card.html" %}
                 </div>
                 {% empty %}
-                <div class="col-12 py-5">
-                    <div class="bg-white border rounded-3 p-5 text-center shadow-sm">
-                        <div class="p-3 bg-light rounded-circle d-inline-flex mb-3 text-muted">
-                            <i class="bi bi-search fs-1"></i>
+                <div class="col-12">
+                    <div class="catalog-empty">
+                        <h2 class="section-title">Sin unidades con esos filtros</h2>
+                        <p>Probá ampliar el año o el precio, o quitá alguno de los filtros. Si buscás algo puntual, escribinos: entran unidades todas las semanas.</p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="{% url 'vehicles:catalog' %}" class="btn btn-primary">Ver todo el stock</a>
+                            <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}?text={% filter urlencode %}Hola, estoy buscando un auto que no encontré en el catálogo:{% endfilter %}" target="_blank" rel="noopener" class="btn btn-outline-dark">Avisame si entra</a>
                         </div>
-                        <h4 class="fw-bold text-slate-900 mb-2">No encontramos vehículos con esos filtros</h4>
-                        <p class="text-muted small mb-4">Probá ampliando el rango de año, precio o quitando la búsqueda por palabra clave.</p>
-                        <a href="{% url 'vehicles:catalog' %}" class="btn btn-outline-primary fw-bold px-4 py-2">
-                            Restablecer todos los filtros
-                        </a>
                     </div>
                 </div>
                 {% endfor %}
@@ -197,7 +202,7 @@
                 <ul class="pagination justify-content-center">
                     {% if page_obj.has_previous %}
                     <li class="page-item">
-                        <a class="page-link shadow-none" href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Anterior">
+                        <a class="page-link shadow-none" href="{% querystring page=page_obj.previous_page_number %}" aria-label="Anterior">
                             <i class="bi bi-chevron-left"></i>
                         </a>
                     </li>
@@ -205,7 +210,7 @@
 
                     {% for num in paginator.page_range %}
                     <li class="page-item {% if page_obj.number == num %}active{% endif %}">
-                        <a class="page-link shadow-none" href="?page={{ num }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                        <a class="page-link shadow-none" href="{% querystring page=num %}">
                             {{ num }}
                         </a>
                     </li>
@@ -213,7 +218,7 @@
 
                     {% if page_obj.has_next %}
                     <li class="page-item">
-                        <a class="page-link shadow-none" href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Siguiente">
+                        <a class="page-link shadow-none" href="{% querystring page=page_obj.next_page_number %}" aria-label="Siguiente">
                             <i class="bi bi-chevron-right"></i>
                         </a>
                     </li>

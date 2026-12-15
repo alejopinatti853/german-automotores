@@ -1,5 +1,6 @@
 from django.views.generic import TemplateView
 from apps.vehicles.models import Vehicle, Brand
+from .utils import absolute_image_url
 
 class HomeView(TemplateView):
     template_name = 'core/home.html'
@@ -23,6 +24,9 @@ class HomeView(TemplateView):
         context['hero_vehicle'] = next(
             (v for v in context['featured_vehicles'] if v.cover_image), None
         )
+
+        if context['hero_vehicle']:
+            context['og_image'] = absolute_image_url(self.request, context['hero_vehicle'].cover_image)
 
         # Grilla de destacados sin repetir el auto del hero
         context['featured_grid'] = [

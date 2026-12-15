@@ -122,3 +122,34 @@ class FinancingAndDetailTestCase(TestCase):
         self.client.post(reverse('inquiries:create'), {
             'vehicle': self.vehicle.id, 'full_name': 'Ana', 'phone': '3584000000', 'message': ''})
         self.assertEqual(Inquiry.objects.get().message, 'Consulta por Renault Sandero Stepway (2019)')
+
+
+class Phase5TestCase(TestCase):
+    def setUp(self):
+        self.brand = Brand.objects.create(name='Fiat')
+        self.a = Vehicle.objects.create(title='Fiat Cronos Drive', brand=self.brand, model_name='Cronos',
+                                        year=2021, mileage=30000, price=Decimal('15000000'))
+        self.b = Vehicle.objects.create(title='Fiat Argo Trekking', brand=self.brand, model_name='Argo',
+                                        year=2019, mileage=50000, price=Decimal('12000000'))
+
+    def test_detail_has_open_graph(self):
+        response = self.client.get(self.a.get_absolute_url())
+        self.assertContains(response, 'property="og:title" content="Fiat Cronos 2021')
+        self.assertContains(response, 'property="og:type" content="product"')
+
+    def test_catalog_chips_remove_one_filter(self):
+        response = self.client.get(reverse('vehicles:catalog'), {'brand': self.brand.id, 'transmission': 'MANUAL'})
+        chips = response.context['active_filters']
+        self.assertEqual([c['label'] for c in chips], ['Fiat', 'Manual'])
+        self.assertEqual(chips[0]['remove_url'], '?transmission=MANUAL')
+
+    def test_compare_orders_and_marks_best(self):
+        response = self.client.get(reverse('vehicles:compare'), {'ids': f'{self.b.pk},x,{self.a.pk},{self.b.pk}'})
+        self.assertEqual(response.context['vehicles'], [self.b, self.a])
+        price_row = dict(response.context['rows'])['Precio contado']
+        self.assertEqual([best for _, best in price_row], [True, False])
+        self.assertContains(response, 'Fiat Argo')
+
+    def test_compare_empty(self):
+        response = self.client.get(reverse('vehicles:compare'))
+        self.assertContains(response, 'Todavía no elegiste autos')

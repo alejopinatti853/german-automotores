@@ -3,6 +3,12 @@
 
 {% block title %}{{ vehicle.title }} ({{ vehicle.year }}) | {{ DEALERSHIP_NAME }}{% endblock %}
 
+{% block meta_description %}{{ vehicle.title }} {{ vehicle.year }}, {{ vehicle.formatted_km }} km, {{ vehicle.get_transmission_display|lower }}. {{ DEALERSHIP_CURRENCY_SYMBOL }} {{ vehicle.formatted_price }} contado. En {{ DEALERSHIP_CITY }}.{% endblock %}
+{% block og_type %}product{% endblock %}
+{% block og_title %}{{ vehicle.brand.name }} {{ vehicle.model_name }} {{ vehicle.year }} · {{ DEALERSHIP_CURRENCY_SYMBOL }} {{ vehicle.formatted_price }}{% endblock %}
+{% block og_description %}{% if vehicle.version %}{{ vehicle.version }} · {% endif %}{{ vehicle.formatted_km }} km · {{ vehicle.get_transmission_display }} · {{ vehicle.get_fuel_type_display }}. Anticipo desde {{ DEALERSHIP_CURRENCY_SYMBOL }} {{ vehicle.formatted_min_down_payment }}. {{ DEALERSHIP_NAME }}, {{ DEALERSHIP_CITY }}.{% endblock %}
+{% block og_image_alt %}{{ vehicle.title }} {{ vehicle.year }}{% endblock %}
+
 {% block content %}
 {% with images=vehicle.images.all %}
 

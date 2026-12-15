@@ -16,6 +16,9 @@
         {% endif %}
     </a>
 
+    <button type="button" class="btn-compare-toggle" data-compare-id="{{ vehicle.id }}" aria-pressed="false" aria-label="Agregar {{ vehicle.brand.name }} {{ vehicle.model_name }} al comparador">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i><span>Comparar</span>
+    </button>
     <div class="card-corporate-body">
         <span class="card-tagline tnum">{{ vehicle.year }}{% if vehicle.version %} · {{ vehicle.version }}{% endif %}</span>
         <h3 class="card-vehicle-title">
