@@ -14,6 +14,11 @@ class InquiryCreateView(CreateView):
 
     def form_valid(self, form):
         inquiry = form.save(commit=False)
+        if not inquiry.message.strip():
+            inquiry.message = (
+                f"Consulta por {inquiry.vehicle.title} ({inquiry.vehicle.year})"
+                if inquiry.vehicle else "Consulta general"
+            )
         inquiry.source = 'CATALOG_DETAIL' if inquiry.vehicle else 'CONTACT_FORM'
         inquiry.save()
         messages.success(

@@ -1,0 +1,53 @@
+{# Tarjeta de vehículo compartida (home y catálogo). Jerarquía: año·versión -> marca y modelo -> precio -> datos clave #}
+<article class="vehicle-card-corporate">
+
+    <a href="{{ vehicle.get_absolute_url }}" class="card-media-wrapper" tabindex="-1" aria-hidden="true">
+        {% if vehicle.cover_image %}
+            <img src="{{ vehicle.cover_image.best_url }}" alt="{{ vehicle.title }}" class="card-media-img" loading="lazy">
+        {% else %}
+            <span class="card-media-empty"><i class="bi bi-car-front"></i></span>
+        {% endif %}
+
+        {% if vehicle.status == 'RESERVED' or vehicle.condition == '0KM' %}
+        <span class="card-badge-top-left">
+            {% if vehicle.status == 'RESERVED' %}<span class="badge-status-reserved">Reservado</span>{% endif %}
+            {% if vehicle.condition == '0KM' %}<span class="badge-status-available">0 km</span>{% endif %}
+        </span>
+        {% endif %}
+    </a>
+
+    <div class="card-corporate-body">
+        <span class="card-tagline tnum">{{ vehicle.year }}{% if vehicle.version %} · {{ vehicle.version }}{% endif %}</span>
+        <h3 class="card-vehicle-title">
+            <a href="{{ vehicle.get_absolute_url }}" title="{{ vehicle.title }}">{{ vehicle.brand.name }} {{ vehicle.model_name }}</a>
+        </h3>
+
+        <div class="card-price-block">
+            <div>
+                <span class="price-currency-tag">Contado</span>
+                <span class="price-amount-corporate">{{ DEALERSHIP_CURRENCY_SYMBOL }} {{ vehicle.formatted_price }}</span>
+            </div>
+            <div class="card-down-payment tnum">
+                <span class="price-currency-tag">Anticipo desde</span>
+                <span>{{ DEALERSHIP_CURRENCY_SYMBOL }} {{ vehicle.formatted_min_down_payment }}</span>
+            </div>
+        </div>
+
+        <dl class="card-specs-row tnum">
+            <div><dt>Km</dt><dd>{{ vehicle.formatted_km }}</dd></div>
+            <div><dt>Caja</dt><dd>{{ vehicle.get_transmission_display }}</dd></div>
+            <div><dt>Combustible</dt><dd>{{ vehicle.get_fuel_type_display }}</dd></div>
+        </dl>
+
+        <div class="card-actions-row">
+            <a href="{{ vehicle.get_absolute_url }}" class="btn-detail-corporate">Ver ficha</a>
+            <a href="{% url 'inquiries:whatsapp_redirect' vehicle.id %}" target="_blank" rel="nofollow noopener"
+               class="btn-whatsapp-icon-corporate"
+               title="Consultar por {{ vehicle.brand.name }} {{ vehicle.model_name }} por WhatsApp"
+               aria-label="Consultar por {{ vehicle.brand.name }} {{ vehicle.model_name }} por WhatsApp">
+                <i class="bi bi-whatsapp"></i>
+            </a>
+        </div>
+    </div>
+
+</article>

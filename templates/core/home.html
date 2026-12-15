@@ -1,330 +1,243 @@
 {% extends 'base.html' %}
-{% load static humanize %}
+{% load static %}
 
-{% block title %}{{ DEALERSHIP_NAME }} | Autos Usados Seleccionados en Río Cuarto{% endblock %}
+{% block title %}{{ DEALERSHIP_NAME }} | Autos usados en Río Cuarto{% endblock %}
 
 {% block content %}
-<!-- Corporate Showroom Hero -->
-<section class="showroom-hero">
-    <div class="container">
-        <div class="row align-items-center justify-content-between g-5">
-            <div class="col-lg-6">
-                <div class="d-inline-flex align-items-center gap-2 px-3 py-1 bg-white rounded-pill border shadow-sm mb-3">
-                    <span class="pulse-dot bg-primary"></span>
-                    <span class="fs-8 fw-bold text-slate-800 text-uppercase tracking-wider">Showroom en Río Cuarto, Córdoba</span>
-                </div>
-                
-                <h1 class="hero-title mb-3">
-                    Tu próximo auto usado, <span class="text-primary">garantizado</span> y al mejor valor.
-                </h1>
-                
-                <p class="hero-subtitle mb-4">
-                    Selección exclusiva de vehículos revisados mecánicamente, con informes de dominio al día y listos para transferir. Hacé un negocio seguro y transparente en {{ DEALERSHIP_NAME }}.
-                </p>
 
-                <div class="d-flex flex-wrap gap-3">
-                    <a href="{% url 'vehicles:catalog' %}" class="btn btn-primary btn-lg px-4 py-3 fw-bold rounded-2 shadow-sm d-inline-flex align-items-center gap-2">
-                        <i class="bi bi-grid-fill"></i>
-                        <span>Ver Catálogo Completo</span>
-                    </a>
-                    <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}?text=Hola%20Germ%C3%A1n%20Automotores,%20quisiera%20cotizar%20mi%20auto%20usado" target="_blank" class="btn btn-outline-dark btn-lg px-4 py-3 fw-bold rounded-2 d-inline-flex align-items-center gap-2">
-                        <i class="bi bi-whatsapp text-success"></i>
-                        <span>Cotizar mi Usado</span>
-                    </a>
-                </div>
+<!-- HERO: foto protagonista + buscador -->
+<section class="home-hero">
+    <div class="container">
+        <div class="hero-grid">
+
+            <div class="hero-head">
+                <p class="home-kicker tnum">
+                    {{ DEALERSHIP_CITY }} <span class="kicker-sep"></span> {{ total_stock }} unidad{{ total_stock|pluralize:"es" }} en salón
+                </p>
+                <h1 class="hero-title mb-3">Usados seleccionados,<br>listos para <span class="text-primary">transferir</span>.</h1>
+                <ul class="hero-facts">
+                    <li>Tomamos tu usado</li>
+                    <li>Financiación en cuotas fijas</li>
+                    <li>Entrega inmediata</li>
+                </ul>
             </div>
 
-            <!-- Fast Search Card -->
-            <div class="col-lg-5">
+            <!-- Buscador -->
+            <div class="hero-search-col">
                 <div class="hero-search-box">
-                    <h2 class="h5 fw-bold text-slate-900 mb-1">Encontrá tu vehículo</h2>
-                    <p class="text-muted small mb-3">Buscá entre nuestro stock seleccionado disponible hoy</p>
-
+                    <h2 class="search-box-title">Buscá tu próximo auto</h2>
                     <form action="{% url 'vehicles:catalog' %}" method="get">
-                        <div class="mb-3">
-                            <label class="form-label small fw-semibold text-slate-600">Palabra clave o modelo</label>
-                            <div class="input-group">
-                                <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-search"></i></span>
-                                <input type="text" name="search" class="form-control form-control-corporate border-start-0" placeholder="Ej: Hilux, Gol, 208, Cruze...">
-                            </div>
+                        <div class="segmented mb-3" role="radiogroup" aria-label="Condición">
+                            <input type="radio" class="btn-check" name="condition" id="cond-all" value="" checked>
+                            <label for="cond-all">Todos</label>
+                            <input type="radio" class="btn-check" name="condition" id="cond-used" value="USADO">
+                            <label for="cond-used">Usados</label>
+                            <input type="radio" class="btn-check" name="condition" id="cond-new" value="0KM">
+                            <label for="cond-new">0 km</label>
                         </div>
 
-                        <div class="row g-2 mb-3">
+                        <div class="row g-2">
                             <div class="col-6">
-                                <label class="form-label small fw-semibold text-slate-600">Marca</label>
-                                <select name="brand" class="form-select form-select-corporate">
-                                    <option value="">Todas las marcas</option>
+                                <label class="filter-group-label" for="hero-brand">Marca</label>
+                                <select id="hero-brand" name="brand" class="form-select form-select-corporate">
+                                    <option value="">Todas</option>
                                     {% for brand in brands %}
-                                        <option value="{{ brand.id }}">{{ brand.name }}</option>
+                                    <option value="{{ brand.id }}">{{ brand.name }}</option>
                                     {% endfor %}
                                 </select>
                             </div>
                             <div class="col-6">
-                                <label class="form-label small fw-semibold text-slate-600">Año mínimo</label>
-                                <select name="min_year" class="form-select form-select-corporate">
+                                <label class="filter-group-label" for="hero-model">Modelo</label>
+                                <input id="hero-model" type="text" name="search" class="form-control form-control-corporate" placeholder="Hilux, 208, Cronos…">
+                            </div>
+                            <div class="col-6">
+                                <label class="filter-group-label" for="hero-year">Año desde</label>
+                                <select id="hero-year" name="min_year" class="form-select form-select-corporate tnum">
                                     <option value="">Cualquiera</option>
-                                    <option value="2022">2022 en adelante</option>
-                                    <option value="2020">2020 en adelante</option>
-                                    <option value="2018">2018 en adelante</option>
-                                    <option value="2015">2015 en adelante</option>
+                                    {% for y in year_options %}
+                                    <option value="{{ y }}">{{ y }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="filter-group-label" for="hero-body">Tipo</label>
+                                <select id="hero-body" name="body_type" class="form-select form-select-corporate">
+                                    <option value="">Todos</option>
+                                    {% for value, label in body_types %}
+                                    <option value="{{ value }}">{{ label }}</option>
+                                    {% endfor %}
                                 </select>
                             </div>
                         </div>
 
-                        <div class="mb-4">
-                            <label class="form-label small fw-semibold text-slate-600">Tipo de Combustible</label>
-                            <select name="fuel_type" class="form-select form-select-corporate">
-                                <option value="">Todos los combustibles</option>
-                                <option value="NAFTA">Nafta</option>
-                                <option value="DIESEL">Diésel</option>
-                                <option value="GNC">Nafta / GNC</option>
-                                <option value="HIBRIDO">Híbrido / Eléctrico</option>
-                            </select>
-                        </div>
-
-                        <button type="submit" class="btn btn-primary w-100 py-3 fw-bold rounded-2 shadow-sm d-flex align-items-center justify-content-center gap-2">
-                            <i class="bi bi-funnel-fill"></i> Filtrar Catálogo
+                        <button type="submit" class="btn btn-primary w-100 py-3 mt-3 d-flex align-items-center justify-content-center gap-2">
+                            <i class="bi bi-search"></i> Ver unidades
                         </button>
                     </form>
                 </div>
             </div>
+
+            <!-- Foto protagonista -->
+            <div class="hero-photo-col">
+                {% if hero_vehicle %}
+                <a href="{{ hero_vehicle.get_absolute_url }}" class="hero-photo">
+                    <img src="{{ hero_vehicle.cover_image.best_url }}" alt="{{ hero_vehicle.title }}" fetchpriority="high">
+                    <div class="hero-photo-caption">
+                        <div>
+                            <span class="caption-label">En salón</span>
+                            <strong>{{ hero_vehicle.title }}</strong>
+                            <span class="caption-meta tnum">{{ hero_vehicle.year }} · {{ hero_vehicle.formatted_km }} km · {{ hero_vehicle.get_transmission_display }}</span>
+                        </div>
+                        <div class="caption-price tnum">{{ DEALERSHIP_CURRENCY_SYMBOL }} {{ hero_vehicle.formatted_price }}<i class="bi bi-arrow-right"></i></div>
+                    </div>
+                </a>
+                {% endif %}
+            </div>
+
         </div>
     </div>
 </section>
 
-<!-- Trust Metric Badges -->
-<section class="py-4 bg-white border-bottom">
+<!-- DESTACADOS: grilla compacta -->
+<section class="home-section">
     <div class="container">
-        <div class="row g-4 text-center">
-            <div class="col-md-3 col-6">
-                <div class="d-flex align-items-center justify-content-center gap-3">
-                    <div class="p-2 bg-primary-subtle text-primary rounded-2">
-                        <i class="bi bi-shield-check fs-4"></i>
-                    </div>
-                    <div class="text-start">
-                        <strong class="d-block text-slate-900 small">Garantía Mecánica</strong>
-                        <span class="text-muted fs-8">120 puntos inspeccionados</span>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3 col-6">
-                <div class="d-flex align-items-center justify-content-center gap-3">
-                    <div class="p-2 bg-success-subtle text-success rounded-2">
-                        <i class="bi bi-file-earmark-check fs-4"></i>
-                    </div>
-                    <div class="text-start">
-                        <strong class="d-block text-slate-900 small">Documentación al Día</strong>
-                        <span class="text-muted fs-8">Listo para transferir</span>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3 col-6">
-                <div class="d-flex align-items-center justify-content-center gap-3">
-                    <div class="p-2 bg-warning-subtle text-warning rounded-2">
-                        <i class="bi bi-credit-card fs-4"></i>
-                    </div>
-                    <div class="text-start">
-                        <strong class="d-block text-slate-900 small">Financiación en Pesos</strong>
-                        <span class="text-muted fs-8">Cuotas fijas con DNI</span>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3 col-6">
-                <div class="d-flex align-items-center justify-content-center gap-3">
-                    <div class="p-2 bg-info-subtle text-info rounded-2">
-                        <i class="bi bi-arrow-left-right fs-4"></i>
-                    </div>
-                    <div class="text-start">
-                        <strong class="d-block text-slate-900 small">Tomamos tu Usado</strong>
-                        <span class="text-muted fs-8">Mejor tasación del mercado</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- Featured Vehicles Grid -->
-<section class="py-5">
-    <div class="container">
-        <div class="d-flex justify-content-between align-items-end mb-4 flex-wrap gap-2">
-            <div>
-                <span class="text-primary text-uppercase fw-bold fs-8 tracking-wider d-block mb-1">
-                    <i class="bi bi-star-fill me-1 text-warning"></i> Selección del Mes
-                </span>
-                <h2 class="h3 fw-bold text-slate-900 mb-0">Vehículos Destacados</h2>
-            </div>
-            <a href="{% url 'vehicles:catalog' %}" class="btn btn-outline-dark btn-sm fw-bold px-3 py-2 rounded-2">
-                Ver Todo el Stock ({{ total_stock }}) <i class="bi bi-arrow-right ms-1"></i>
-            </a>
+        <div class="section-head">
+            <h2 class="section-title">Destacados del salón</h2>
+            <a href="{% url 'vehicles:catalog' %}" class="section-link tnum">Ver las {{ total_stock }} unidades <i class="bi bi-arrow-right"></i></a>
         </div>
 
-        <div class="row g-4">
-            {% for vehicle in featured_vehicles %}
-            <div class="col-lg-4 col-md-6">
-                <div class="vehicle-card-corporate">
-                    
-                    <div class="card-media-wrapper">
-                        {% if vehicle.cover_image %}
-                            <img src="{{ vehicle.cover_image.best_url }}" alt="{{ vehicle.title }}" class="card-media-img" loading="lazy">
-                        {% else %}
-                            <div class="w-100 h-100 d-flex flex-column align-items-center justify-content-center text-white-50">
-                                <i class="bi bi-car-front fs-1 mb-1"></i>
-                                <span class="small">{{ vehicle.brand.name }}</span>
-                            </div>
-                        {% endif %}
-
-                        <div class="card-media-overlay"></div>
-
-                        <div class="card-badge-top-left">
-                            <span class="badge-status-available">
-                                <span class="pulse-dot"></span> Disponible
-                            </span>
-                            <span class="badge bg-primary text-white shadow-sm fw-bold fs-8 px-2 py-1 rounded-pill">
-                                <i class="bi bi-star-fill"></i> Destacado
-                            </span>
-                        </div>
-
-                        <div class="card-badge-top-right">
-                            <span class="badge-year-pill">
-                                {{ vehicle.year }}
-                            </span>
-                        </div>
-                    </div>
-
-                    <div class="card-corporate-body">
-                        <span class="card-brand-label">{{ vehicle.brand.name }}</span>
-                        <h3 class="card-vehicle-title">
-                            <a href="{{ vehicle.get_absolute_url }}">
-                                {{ vehicle.title }}
-                            </a>
-                        </h3>
-                        <div class="card-vehicle-version">
-                            {{ vehicle.version|default:vehicle.short_description }}
-                        </div>
-
-                        <div class="card-specs-strip">
-                            <div class="spec-strip-item">
-                                <i class="bi bi-speedometer2"></i>
-                                <span>{{ vehicle.formatted_km }} km</span>
-                            </div>
-                            <div class="spec-strip-item">
-                                <i class="bi bi-fuel-pump"></i>
-                                <span>{{ vehicle.get_fuel_type_display }}</span>
-                            </div>
-                            <div class="spec-strip-item">
-                                <i class="bi bi-gear"></i>
-                                <span>{{ vehicle.get_transmission_display }}</span>
-                            </div>
-                            <div class="spec-strip-item">
-                                <i class="bi bi-car-front"></i>
-                                <span>{{ vehicle.get_body_type_display }}</span>
-                            </div>
-                        </div>
-
-                        <div class="card-price-section">
-                            <div>
-                                <span class="price-currency-tag">Precio Contado</span>
-                                <div class="price-amount-corporate">
-                                    {{ DEALERSHIP_CURRENCY_SYMBOL }} {{ vehicle.formatted_price }}
-                                </div>
-                            </div>
-                            <span class="badge bg-light text-secondary border small">ARS</span>
-                        </div>
-
-                        <div class="card-actions-row">
-                            <a href="{{ vehicle.get_absolute_url }}" class="btn-detail-corporate">
-                                Ver Detalle
-                            </a>
-                            <a href="{% url 'inquiries:whatsapp_redirect' vehicle.id %}" target="_blank" rel="nofollow noopener" class="btn-whatsapp-icon-corporate" title="Consultar por WhatsApp a Germán">
-                                <i class="bi bi-whatsapp"></i>
-                            </a>
-                        </div>
-                    </div>
-
-                </div>
+        <div class="row g-3">
+            {% for vehicle in featured_grid %}
+            <div class="col-xl-3 col-lg-4 col-md-6">
+                {% include "vehicles/_vehicle_card.html" %}
             </div>
             {% empty %}
-            <div class="col-12 py-5 text-center text-muted">
-                <p>No hay vehículos destacados en este momento.</p>
-                <a href="{% url 'vehicles:catalog' %}" class="btn btn-primary">Ir al Catálogo General</a>
+            <div class="col-12 py-4 text-muted">
+                No hay unidades destacadas en este momento. <a href="{% url 'vehicles:catalog' %}">Ver todo el stock</a>.
             </div>
             {% endfor %}
         </div>
     </div>
 </section>
 
-<!-- Why Choose Us -->
-<section class="py-5 bg-white border-top border-bottom">
+<!-- TOMAMOS TU USADO: franja oscura -->
+<section class="tradein-bar">
     <div class="container">
-        <div class="text-center max-w-xl mx-auto mb-5">
-            <span class="text-primary text-uppercase fw-bold fs-8 tracking-wider d-block mb-1">Confianza Comprobada</span>
-            <h2 class="h3 fw-bold text-slate-900">¿Por qué comprar en Germán Automotores?</h2>
-            <p class="text-muted small">Brindamos una experiencia transparente y profesional en Río Cuarto.</p>
-        </div>
-
-        <div class="row g-4">
-            <div class="col-lg-3 col-md-6">
-                <div class="p-4 rounded-3 border bg-light h-100">
-                    <div class="p-3 bg-white text-primary rounded-3 shadow-sm d-inline-flex mb-3">
-                        <i class="bi bi-shield-check fs-4"></i>
-                    </div>
-                    <h3 class="h6 fw-bold text-slate-900 mb-2">Revisión en 120 puntos</h3>
-                    <p class="text-muted small mb-0">Chequeamos motor, suspensión, frenos y estado estructural antes de publicar cada unidad.</p>
-                </div>
+        <div class="row g-4 align-items-center">
+            <div class="col-lg-4">
+                <span class="tradein-kicker">Parte de pago</span>
+                <h2 class="tradein-title">Tomamos tu usado</h2>
+                <p class="tradein-text mb-0">Mandanos los datos y te pasamos la cotización por WhatsApp. Si te sirve, lo dejás como parte de pago o te lo compramos.</p>
             </div>
-
-            <div class="col-lg-3 col-md-6">
-                <div class="p-4 rounded-3 border bg-light h-100">
-                    <div class="p-3 bg-white text-success rounded-3 shadow-sm d-inline-flex mb-3">
-                        <i class="bi bi-file-earmark-lock fs-4"></i>
+            <div class="col-lg-8">
+                <form class="tradein-form" id="tradeinForm" data-whatsapp="{{ DEALERSHIP_WHATSAPP }}">
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-4">
+                            <label class="tradein-label" for="ti-model">Marca y modelo</label>
+                            <input id="ti-model" name="modelo" type="text" class="form-control tradein-input" placeholder="Ej: VW Gol Trend 1.6" required>
+                        </div>
+                        <div class="col-md-2 col-6">
+                            <label class="tradein-label" for="ti-year">Año</label>
+                            <input id="ti-year" name="anio" type="number" min="1980" max="2030" class="form-control tradein-input tnum" placeholder="2017" required>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <label class="tradein-label" for="ti-km">Kilómetros</label>
+                            <input id="ti-km" name="km" type="number" min="0" step="1000" class="form-control tradein-input tnum" placeholder="85000" required>
+                        </div>
+                        <div class="col-md-3">
+                            <button type="submit" class="btn btn-primary w-100 py-2 d-flex align-items-center justify-content-center gap-2">
+                                <i class="bi bi-whatsapp"></i> Cotizar
+                            </button>
+                        </div>
                     </div>
-                    <h3 class="h6 fw-bold text-slate-900 mb-2">Informes de Dominio</h3>
-                    <p class="text-muted small mb-0">Vehículos libres de gravámenes, embargos y con verificación policial al día.</p>
-                </div>
-            </div>
-
-            <div class="col-lg-3 col-md-6">
-                <div class="p-4 rounded-3 border bg-light h-100">
-                    <div class="p-3 bg-white text-warning rounded-3 shadow-sm d-inline-flex mb-3">
-                        <i class="bi bi-cash-coin fs-4"></i>
-                    </div>
-                    <h3 class="h6 fw-bold text-slate-900 mb-2">Financiación a Medida</h3>
-                    <p class="text-muted small mb-0">Créditos prendarios en pesos con cuotas fijas y mínimas exigencias.</p>
-                </div>
-            </div>
-
-            <div class="col-lg-3 col-md-6">
-                <div class="p-4 rounded-3 border bg-light h-100">
-                    <div class="p-3 bg-white text-info rounded-3 shadow-sm d-inline-flex mb-3">
-                        <i class="bi bi-people fs-4"></i>
-                    </div>
-                    <h3 class="h6 fw-bold text-slate-900 mb-2">Atención Directa</h3>
-                    <p class="text-muted small mb-0">Atención personalizada directa de Germán en nuestro salón de Río Cuarto.</p>
-                </div>
+                </form>
             </div>
         </div>
     </div>
 </section>
 
-<!-- Sell or Consign Banner -->
-<section class="py-5 bg-dark text-white">
-    <div class="container py-2">
-        <div class="row align-items-center justify-content-between g-4">
-            <div class="col-lg-8">
-                <span class="badge bg-success px-3 py-1 fw-bold text-uppercase fs-8 mb-2">Compramos tu vehículo</span>
-                <h2 class="h3 fw-bold mb-2">¿Querés vender tu auto o dejarlo en consignación?</h2>
-                <p class="text-slate-400 small mb-0">
-                    Te garantizamos la mejor cotización de Río Cuarto y el sur de Córdoba. Pago de contado o venta por consignación transparente en nuestro salón.
-                </p>
-            </div>
-            <div class="col-lg-4 text-lg-end">
-                <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}?text=Hola%20Germ%C3%A1n%20Automotores,%20quiero%20cotizar%20mi%20veh%C3%ADculo" target="_blank" class="btn btn-success btn-lg px-4 py-3 fw-bold rounded-2 shadow d-inline-flex align-items-center gap-2">
-                    <i class="bi bi-whatsapp fs-5"></i>
-                    <span>Escribinos por WhatsApp</span>
+<!-- FINANCIACION: sección asimétrica -->
+<section class="home-section finance-section">
+    <div class="container">
+        <div class="row g-5 align-items-start">
+            <div class="col-lg-5">
+                <span class="home-kicker">Financiación</span>
+                <h2 class="finance-title">Anticipo y saldo en cuotas fijas</h2>
+                <p class="text-slate-600 mb-4">Financiación prendaria en pesos. Calculamos la cuota con vos en el salón o por WhatsApp, según la unidad y el anticipo que tengas.</p>
+                <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}?text={{ 'Hola Germán Automotores, quiero consultar por financiación'|urlencode }}" target="_blank" rel="noopener" class="btn btn-outline-dark px-4 py-2">
+                    Consultar condiciones
                 </a>
             </div>
+            <div class="col-lg-7">
+                <ol class="finance-steps">
+                    <li>
+                        <span class="step-num">01</span>
+                        <div>
+                            <strong>Elegís la unidad</strong>
+                            <span>Del stock del salón o de la web.</span>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="step-num">02</span>
+                        <div>
+                            <strong>Entregás el anticipo</strong>
+                            <span class="tnum">Desde el {{ financing.min_down_pct }}% del valor. Puede ser en efectivo o con tu usado.</span>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="step-num">03</span>
+                        <div>
+                            <strong>Financiás el saldo</strong>
+                            <span class="tnum">Hasta {{ financing.max_installments }} cuotas fijas en pesos.</span>
+                        </div>
+                    </li>
+                </ol>
+                <p class="finance-note">Sujeto a aprobación crediticia. Condiciones vigentes al momento de la consulta.</p>
+            </div>
         </div>
     </div>
 </section>
+
+<!-- ULTIMOS INGRESOS: lista densa -->
+<section class="home-section latest-section">
+    <div class="container">
+        <div class="section-head">
+            <h2 class="section-title">Últimos ingresos</h2>
+            <a href="{% url 'vehicles:catalog' %}?order=-created_at" class="section-link">Ver todos <i class="bi bi-arrow-right"></i></a>
+        </div>
+        <div class="row g-0 latest-list">
+            {% for vehicle in latest_vehicles %}
+            <div class="col-lg-6">
+                <a href="{{ vehicle.get_absolute_url }}" class="latest-row">
+                    <div class="latest-thumb">
+                        {% if vehicle.cover_image %}
+                        <img src="{{ vehicle.cover_image.best_url }}" alt="{{ vehicle.title }}" loading="lazy">
+                        {% endif %}
+                    </div>
+                    <div class="latest-info">
+                        <span class="card-brand-label tnum">{{ vehicle.year }} · {{ vehicle.brand.name }}</span>
+                        <strong class="latest-title">{{ vehicle.title }}</strong>
+                        <span class="latest-meta tnum">{{ vehicle.formatted_km }} km · {{ vehicle.get_transmission_display }} · {{ vehicle.get_fuel_type_display }}</span>
+                    </div>
+                    <div class="latest-price tnum">{{ DEALERSHIP_CURRENCY_SYMBOL }} {{ vehicle.formatted_price }}</div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Franja "Tomamos tu usado": arma el mensaje y abre WhatsApp
+document.getElementById('tradeinForm')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const km = Number(f.km.value).toLocaleString('es-AR');
+    const msg = `Hola Germán Automotores, quiero cotizar mi usado: ${f.modelo.value.trim()}, año ${f.anio.value}, ${km} km.`;
+    window.open(`https://wa.me/${f.dataset.whatsapp}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+});
+</script>
 {% endblock %}

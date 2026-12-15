@@ -1,5 +1,14 @@
 from django.conf import settings
 
+
+def _financing():
+    from apps.vehicles.models import FinancingTerms
+    try:
+        return FinancingTerms.load()
+    except Exception:
+        # Base sin migrar: valores por defecto sin guardar
+        return FinancingTerms()
+
 def dealership_info(request):
     """
     Context processor para proveer datos de contacto y configuración de la concesionaria
@@ -12,4 +21,7 @@ def dealership_info(request):
         'DEALERSHIP_WHATSAPP': getattr(settings, 'DEALERSHIP_WHATSAPP', '5493584156833'),
         'DEALERSHIP_CURRENCY': getattr(settings, 'DEALERSHIP_CURRENCY', 'ARS'),
         'DEALERSHIP_CURRENCY_SYMBOL': getattr(settings, 'DEALERSHIP_CURRENCY_SYMBOL', '$'),
+        'financing': _financing(),
+        'DEALERSHIP_ADVISOR_NAME': getattr(settings, 'DEALERSHIP_ADVISOR_NAME', 'Germán'),
+        'DEALERSHIP_HOURS': getattr(settings, 'DEALERSHIP_HOURS', ''),
     }

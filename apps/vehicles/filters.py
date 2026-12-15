@@ -8,6 +8,7 @@ class VehicleFilter(django_filters.FilterSet):
     fuel_type = django_filters.ChoiceFilter(choices=Vehicle.FuelType.choices, empty_label="Cualquier combustible")
     transmission = django_filters.ChoiceFilter(choices=Vehicle.Transmission.choices, empty_label="Cualquier caja")
     body_type = django_filters.ChoiceFilter(choices=Vehicle.BodyType.choices, empty_label="Cualquier carrocería")
+    condition = django_filters.ChoiceFilter(choices=Vehicle.Condition.choices, empty_label="0 km y usados")
     min_year = django_filters.NumberFilter(field_name='year', lookup_expr='gte', label='Año desde')
     max_year = django_filters.NumberFilter(field_name='year', lookup_expr='lte', label='Año hasta')
     min_price = django_filters.NumberFilter(field_name='price', lookup_expr='gte', label='Precio mín.')
@@ -16,7 +17,7 @@ class VehicleFilter(django_filters.FilterSet):
 
     class Meta:
         model = Vehicle
-        fields = ['brand', 'fuel_type', 'transmission', 'body_type']
+        fields = ['brand', 'fuel_type', 'transmission', 'body_type', 'condition']
 
     def filter_search(self, queryset, name, value):
         if not value:

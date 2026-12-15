@@ -43,6 +43,16 @@ class Vehicle(models.Model):
         COUPE = 'COUPE', 'Coupé'
         OTRO = 'OTRO', 'Otro'
 
+    class Condition(models.TextChoices):
+        USADO = 'USADO', 'Usado'
+        CERO_KM = '0KM', '0 km'
+
+    class Traction(models.TextChoices):
+        DELANTERA = '4X2D', 'Delantera (4x2)'
+        TRASERA = '4X2T', 'Trasera (4x2)'
+        CUATRO = '4X4', '4x4'
+        INTEGRAL = 'AWD', 'Integral (AWD)'
+
     class Status(models.TextChoices):
         AVAILABLE = 'AVAILABLE', 'Disponible'
         RESERVED = 'RESERVED', 'Reservado'
@@ -63,7 +73,14 @@ class Vehicle(models.Model):
     color = models.CharField('Color', max_length=50, blank=True)
     doors = models.PositiveSmallIntegerField('Puertas', default=5)
     engine = models.CharField('Motor', max_length=80, blank=True, help_text='Ej: 2.8 Turbo Diésel 204 CV')
+    traction = models.CharField('Tracción', max_length=10, choices=Traction.choices, blank=True)
+    safety_equipment = models.TextField('Equipamiento de seguridad', blank=True,
+                                        help_text='Un ítem por línea. Ej: 6 airbags')
+    comfort_equipment = models.TextField('Equipamiento de confort', blank=True,
+                                         help_text='Un ítem por línea. Ej: Climatizador bizona')
 
+    condition = models.CharField('Condición', max_length=10, choices=Condition.choices,
+                                 default=Condition.USADO, db_index=True)
     status = models.CharField('Estado', max_length=20, choices=Status.choices, default=Status.AVAILABLE, db_index=True)
     is_featured = models.BooleanField('Destacado en Portada', default=False, db_index=True)
 
@@ -126,6 +143,24 @@ class Vehicle(models.Model):
         return f"{int(self.price):,}".replace(",", ".")
 
     @property
+    def min_down_payment(self):
+        """Anticipo minimo de referencia segun las condiciones de financiacion."""
+        pct = FinancingTerms.load().min_down_pct
+        return int(self.price * pct / 100)
+
+    @property
+    def formatted_min_down_payment(self):
+        return f"{self.min_down_payment:,}".replace(",", ".")
+
+    @property
+    def safety_list(self):
+        return [l.strip(' -•\t') for l in self.safety_equipment.splitlines() if l.strip(' -•\t')]
+
+    @property
+    def comfort_list(self):
+        return [l.strip(' -•\t') for l in self.comfort_equipment.splitlines() if l.strip(' -•\t')]
+
+    @property
     def formatted_km(self):
         """Formatea el kilometraje con separador de miles."""
         return f"{int(self.mileage):,}".replace(",", ".")
@@ -158,3 +193,58 @@ class VehicleImage(models.Model):
             except Exception:
                 pass
         return self.external_url or ''
+
+
+class FinancingTerms(models.Model):
+    """Condiciones de financiacion (registro unico, editable desde el admin)."""
+    min_down_pct = models.PositiveSmallIntegerField(
+        'Anticipo mínimo (%)', default=40,
+        help_text='Porcentaje mínimo del precio que se paga como anticipo (efectivo o usado).')
+    annual_rate_pct = models.DecimalField(
+        'Tasa nominal anual (TNA %)', max_digits=6, decimal_places=2, default=60,
+        help_text='Se usa para estimar la cuota en la calculadora de la ficha.')
+    installment_options = models.CharField(
+        'Plazos disponibles (cuotas)', max_length=60, default='12,24,36',
+        help_text='Separados por coma. Ej: 12,18,24,36')
+    disclaimer = models.CharField(
+        'Aclaración', max_length=255,
+        default='Cuota estimada en sistema francés. Sujeto a aprobación crediticia; no incluye gastos de otorgamiento, seguro ni prenda.')
+    updated_at = models.DateTimeField('Última actualización', auto_now=True)
+
+    class Meta:
+        verbose_name = 'Condiciones de financiación'
+        verbose_name_plural = 'Condiciones de financiación'
+
+    def __str__(self):
+        return f"Anticipo {self.min_down_pct}% · TNA {self.annual_rate_pct}% · {self.installment_options} cuotas"
+
+    _cache = None  # (objeto, momento de carga)
+    CACHE_SECONDS = 60
+
+    def save(self, *args, **kwargs):
+        self.pk = 1  # registro unico
+        super().save(*args, **kwargs)
+        FinancingTerms._cache = None
+
+    @classmethod
+    def load(cls):
+        import time
+        cached = cls._cache
+        if cached and time.monotonic() - cached[1] < cls.CACHE_SECONDS:
+            return cached[0]
+        obj, _ = cls.objects.get_or_create(pk=1)
+        cls._cache = (obj, time.monotonic())
+        return obj
+
+    @property
+    def installments(self):
+        out = []
+        for part in self.installment_options.split(','):
+            part = part.strip()
+            if part.isdigit() and int(part) > 0:
+                out.append(int(part))
+        return sorted(set(out)) or [12]
+
+    @property
+    def max_installments(self):
+        return max(self.installments)

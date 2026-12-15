@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.db.models import Count
 from django.utils.html import format_html
-from .models import Brand, Vehicle, VehicleImage
+from .models import Brand, FinancingTerms, Vehicle, VehicleImage
 
 class VehicleImageInline(admin.TabularInline):
     model = VehicleImage
@@ -44,7 +44,7 @@ class VehicleAdmin(admin.ModelAdmin):
         'whatsapp_clicks_count',
         'created_at',
     ]
-    list_filter = ['brand', 'status', 'is_featured', 'fuel_type', 'transmission', 'body_type', 'year']
+    list_filter = ['brand', 'condition', 'status', 'is_featured', 'fuel_type', 'transmission', 'body_type', 'year']
     list_editable = ['status', 'is_featured']
     search_fields = ['title', 'model_name', 'version', 'brand__name', 'description']
     prepopulated_fields = {'slug': ('title',)}
@@ -59,14 +59,19 @@ class VehicleAdmin(admin.ModelAdmin):
             'fields': (
                 ('year', 'mileage'),
                 ('engine', 'fuel_type'),
+                ('traction',),
                 ('transmission', 'body_type'),
                 ('color', 'doors'),
             )
         }),
         ('Comercialización y Precios', {
             'fields': (
-                ('price', 'status', 'is_featured'),
+                ('price', 'condition'),
+                ('status', 'is_featured'),
             )
+        }),
+        ('Equipamiento', {
+            'fields': ('safety_equipment', 'comfort_equipment'),
         }),
         ('Descripciones', {
             'fields': ('short_description', 'description'),
@@ -103,3 +108,14 @@ class VehicleAdmin(admin.ModelAdmin):
         return f"$ {obj.formatted_price}"
     price_display.short_description = 'Precio ARS'
     price_display.admin_order_field = 'price'
+
+
+@admin.register(FinancingTerms)
+class FinancingTermsAdmin(admin.ModelAdmin):
+    list_display = ['__str__', 'updated_at']
+
+    def has_add_permission(self, request):
+        return not FinancingTerms.objects.exists()
+
+    def has_delete_permission(self, request, obj=None):
+        return False

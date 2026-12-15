@@ -27,3 +27,8 @@ class InquiryForm(forms.ModelForm):
             }),
             'vehicle': forms.HiddenInput(),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # El mensaje es opcional en la ficha: si viene vacio se completa en la vista
+        self.fields['message'].required = False
