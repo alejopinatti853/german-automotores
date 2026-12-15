@@ -238,8 +238,9 @@ if STORAGE_BUCKET and not TESTING:
         },
     }
 elif not DEBUG and not TESTING:
+    # Va a stderr: Vercel lee stdout como JSON al inspeccionar los settings.
     print('[German Automotores] AVISO: sin STORAGE_BUCKET las fotos subidas se guardan '
-          'en el disco del servidor y se pierden en cada deploy.')
+          'en el disco del servidor y se pierden en cada deploy.', file=sys.stderr)
 
 # Default primary key field type
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'

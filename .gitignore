@@ -46,3 +46,4 @@ media/
 # Static recolectados y Vercel CLI
 staticfiles/
 .vercel/
+.env.vercel
