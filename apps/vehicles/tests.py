@@ -501,3 +501,34 @@ class CatalogShowcaseTestCase(TestCase):
         self.cars[-1].delete()  # 8 unidades: 5 en el mosaico y 3 en la grilla
         html = self.client.get('/catalogo/').content.decode()
         self.assertEqual(html.count('class="car-card tradein-card"'), 1)
+
+
+class MobileImprovementsTestCase(TestCase):
+    def setUp(self):
+        brand = Brand.objects.create(name='Fiat')
+        self.v = Vehicle.objects.create(brand=brand, model_name='Cronos', year=2022, mileage=1000,
+                                        price=17_200_000, status='AVAILABLE')
+        Vehicle.objects.create(brand=brand, model_name='Argo', year=2021, mileage=1000,
+                               price=9_000_000, status='AVAILABLE')
+
+    def test_tabbar_everywhere_but_detail(self):
+        self.assertContains(self.client.get('/'), 'class="tabbar"')
+        self.assertContains(self.client.get('/catalogo/'), 'class="tabbar"')
+        self.assertNotContains(self.client.get(self.v.get_absolute_url()), 'class="tabbar"')
+
+    def test_calculator_follows_financing_switch(self):
+        from apps.vehicles.models import FinancingTerms
+        self.assertContains(self.client.get(self.v.get_absolute_url()), 'data-calc ')
+        self.addCleanup(setattr, FinancingTerms, '_cache', None)  # que no quede apagada para otros tests
+        terms = FinancingTerms.load()
+        terms.enabled = False
+        terms.save()
+        self.assertNotContains(self.client.get(self.v.get_absolute_url()), 'data-calc ')
+
+    def test_catalog_price_select(self):
+        response = self.client.get('/catalogo/?max_price=12345678')
+        self.assertContains(response, '<select id="f-price" name="max_price"')
+        self.assertContains(response, 'value="12345678" selected')
+
+    def test_hours_shown_on_contact(self):
+        self.assertContains(self.client.get('/contacto/'), 'Lunes a viernes de 9 a 13')

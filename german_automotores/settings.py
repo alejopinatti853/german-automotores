@@ -269,7 +269,7 @@ DEALERSHIP_WHATSAPP = os.getenv('DEALERSHIP_WHATSAPP', '5493584156833')
 DEALERSHIP_CURRENCY = os.getenv('DEALERSHIP_CURRENCY', 'ARS')
 DEALERSHIP_CURRENCY_SYMBOL = os.getenv('DEALERSHIP_CURRENCY_SYMBOL', '$')
 DEALERSHIP_ADVISOR_NAME = os.getenv('DEALERSHIP_ADVISOR_NAME', '').strip()
-DEALERSHIP_HOURS = os.getenv('DEALERSHIP_HOURS', '').strip()
+DEALERSHIP_HOURS = os.getenv('DEALERSHIP_HOURS', '').strip() or 'Lunes a viernes de 9 a 13 y de 16 a 20. Sábados de 9 a 13'
 DEALERSHIP_EMAIL = os.getenv('DEALERSHIP_EMAIL', '').strip()
 
 # Modo demostracion: franja visible, sin indexar en buscadores y datos marcados

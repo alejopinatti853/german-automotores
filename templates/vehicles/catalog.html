@@ -130,7 +130,11 @@
                 </div>
                 <div class="field">
                     <label class="label" for="f-price">Precio máximo</label>
-                    <input id="f-price" type="number" name="max_price" class="input tnum" placeholder="30000000" step="500000" value="{{ request.GET.max_price|default:'' }}">
+                    <select id="f-price" name="max_price" class="select tnum">
+                        <option value="">Cualquier precio</option>
+                        {% for option in budget_options %}<option value="{{ option.value }}"{% if request.GET.max_price == option.value|stringformat:'d' %} selected{% endif %}>{{ option.label }} ({{ option.count }})</option>{% endfor %}
+                        {% if custom_max_price %}<option value="{{ custom_max_price }}" selected>Hasta $ {{ custom_max_price_label }}</option>{% endif %}
+                    </select>
                 </div>
                 <div class="row-2">
                     {% if not in_motos %}

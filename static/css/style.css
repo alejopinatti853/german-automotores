@@ -915,3 +915,61 @@ body.drawer-open { overflow: hidden; }
     .steps-3 strong { font-size: 1.125rem; margin-bottom: .15rem; }
     .steps-3 span { font-size: .875rem; }
 }
+
+/* --- Ajustes de celular (revisión completa) --- */
+.site-footer .footer-grid .logo { align-items: flex-start; }
+.drawer-head a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .25rem; }
+.icon-btn { width: 44px; height: 44px; }
+@media (max-width: 600px) {
+    .car-sign-down { font-size: .75rem; }
+    .badge { font-size: .6875rem; }
+    /* Pasos (La agencia, Cotizá tu usado): número al costado y texto compacto */
+    .steps { gap: .75rem; }
+    .steps li { display: grid; grid-template-columns: 2rem 1fr; column-gap: .5rem; padding-top: .6rem; }
+    .steps li::before { grid-row: span 2; font-size: 1.75rem; margin: 0; }
+    .steps strong { font-size: 1.125rem; margin-bottom: .15rem; }
+    .steps span { font-size: .875rem; }
+    /* Título de sección con su link: el link baja abajo del título si no entra */
+    .section-head { flex-wrap: wrap; align-items: baseline; gap: .25rem 1rem; margin-bottom: 1rem; }
+    .section-head .link-arrow { display: inline-flex; align-items: center; min-height: 44px; }
+}
+
+/* Barra fija de abajo en celular (en la ficha la reemplaza la barra de precio y Consultar) */
+.tabbar { display: none; }
+@media (max-width: 860px) {
+    body:not(.page-detail) { padding-bottom: calc(58px + env(safe-area-inset-bottom)); }
+    .tabbar {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
+        display: grid; grid-template-columns: 1fr 1.3fr 1fr;
+        padding-bottom: env(safe-area-inset-bottom);
+        background: #FFF; border-top: 1px solid var(--line);
+    }
+    .tabbar a {
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem;
+        height: 58px; font-size: .75rem; font-weight: 600; color: var(--ink-2);
+    }
+    .tabbar a i { font-size: 1.25rem; line-height: 1; }
+    .tabbar a[aria-current="page"] { color: var(--navy); box-shadow: inset 0 3px 0 var(--accent); }
+    .tabbar .tabbar-wa { background: var(--wa); color: #FFF; }
+    .tabbar a:active { background: var(--bg-soft); }
+    .tabbar .tabbar-wa:active { background: #166534; }
+    .menu-open .tabbar { display: none; }
+}
+
+/* Calculadora de cuotas */
+.calc-body { display: grid; gap: 1rem; padding-bottom: 1rem; }
+.calc .label { display: flex; justify-content: space-between; gap: .5rem; }
+.calc-out { font-weight: 600; color: var(--ink); }
+.calc input[type="range"] { width: 100%; height: 44px; accent-color: var(--navy); }
+.calc-terms { border: 0; padding: 0; margin: 0; }
+.calc-chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .35rem; }
+.calc-chips label { position: relative; }
+.calc-chips input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.calc-chips span { display: inline-grid; place-items: center; min-width: 56px; height: 44px; padding: 0 .75rem; border: 1px solid var(--line-strong); border-radius: var(--r-control); font-weight: 600; }
+.calc-chips input:checked + span { background: var(--navy); border-color: var(--navy); color: #FFF; }
+.calc-chips input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
+.calc-result { display: grid; gap: .2rem; padding: .85rem 1rem; border-left: 3px solid var(--accent); background: var(--bg-soft); }
+.calc-result span { font-size: .8125rem; color: var(--muted); }
+.calc-result strong { font-family: var(--font-display); font-size: 1.5rem; color: var(--navy); line-height: 1.1; }
+.calc-result small { font-size: .8125rem; color: var(--ink-2); }
+.calc-note { font-size: .75rem; color: var(--muted); }

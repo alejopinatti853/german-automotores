@@ -125,6 +125,17 @@
         </div>
     </footer>
 
+    {% block tabbar %}
+    {# Barra fija de celular: los tres accesos principales a un toque del pulgar #}
+    {% with url_name=request.resolver_match.url_name %}
+    <nav class="tabbar" aria-label="Accesos rápidos">
+        <a href="{% url 'vehicles:catalog' %}"{% if url_name == 'catalog' %} aria-current="page"{% endif %}><i class="bi bi-car-front" aria-hidden="true"></i><span>Stock</span></a>
+        <a href="{% url 'core:tradein' %}"{% if url_name == 'tradein' %} aria-current="page"{% endif %}><i class="bi bi-arrow-left-right" aria-hidden="true"></i><span>Cotizá tu usado</span></a>
+        <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}?text={% filter urlencode %}Hola {{ DEALERSHIP_NAME }}, estoy viendo la web y tengo una consulta.{% endfilter %}" target="_blank" rel="noopener" class="tabbar-wa"><i class="bi bi-whatsapp" aria-hidden="true"></i><span>WhatsApp</span></a>
+    </nav>
+    {% endwith %}
+    {% endblock %}
+
     <script src="{% static 'js/main.js' %}{% if ASSET_VERSION %}?v={{ ASSET_VERSION }}{% endif %}" defer></script>
     {% block extra_js %}{% endblock %}
 </body>

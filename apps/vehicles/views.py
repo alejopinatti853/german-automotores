@@ -73,6 +73,12 @@ class VehicleListView(FilterView):
         context = super().get_context_data(**kwargs)
         context['brands'] = Brand.objects.all().order_by('name')
         context['current_order'] = self.request.GET.get('order', '-created_at')
+        from apps.core.views import budget_options
+        context['budget_options'] = budget_options(Vehicle.objects.filter(status='AVAILABLE'))
+        max_price = self.request.GET.get('max_price', '')
+        if max_price.isdigit() and int(max_price) not in {o['value'] for o in context['budget_options']}:
+            context['custom_max_price'] = int(max_price)
+            context['custom_max_price_label'] = f"{int(max_price):,}".replace(',', '.')
         context['total_results'] = (self.filterset.qs.count() if hasattr(self, 'filterset') else 0) + len(self._showcase())
         page = context.get('page_obj')
         context['showcase'] = self._showcase() if not page or page.number == 1 else []

@@ -11,6 +11,7 @@
 {% block og_image_alt %}{{ vehicle.title }} {{ vehicle.year }}{% endblock %}
 
 {% block body_class %}page-detail{% endblock %}
+{% block tabbar %}{% endblock %}
 
 {% block content %}
 {% with images=vehicle.images.all %}
@@ -85,6 +86,39 @@
                 <i class="bi bi-whatsapp" aria-hidden="true"></i> Consultar por WhatsApp
             </a>
         </div>
+        {% if financing.enabled %}
+        {# Calculadora de cuotas: se prende y apaga con "Mostrar anticipo y cuotas" en Condiciones de financiación #}
+        <details class="callback calc" data-calc data-price="{{ vehicle.price|stringformat:'.0f' }}" data-min-pct="{{ financing.min_down_pct }}"
+                 data-rate="{{ financing.annual_rate_pct|stringformat:'.2f' }}" data-symbol="{{ vehicle.price_symbol }}"
+                 data-wa="{{ DEALERSHIP_WHATSAPP }}" data-title="{{ vehicle.brand.name }} {{ vehicle.model_name }} {{ vehicle.year }} (Ref #{{ vehicle.pk }})">
+            <summary>Calculá tu cuota <i class="bi bi-plus-lg" aria-hidden="true"></i></summary>
+            <div class="calc-body">
+                <div class="field">
+                    <label class="label" for="calcDown">Anticipo <output class="calc-out tnum" data-calc-down-out></output></label>
+                    <input id="calcDown" type="range" min="{{ financing.min_down_pct }}" max="90" step="5" value="{{ financing.min_down_pct }}" data-calc-down>
+                </div>
+                <div class="field">
+                    <label class="label" for="calcUsed">Tu usado, valor estimado (opcional)</label>
+                    <input id="calcUsed" type="text" inputmode="numeric" class="input tnum" placeholder="0" data-calc-used>
+                </div>
+                <fieldset class="field calc-terms">
+                    <legend class="label">Cuotas</legend>
+                    <div class="calc-chips">
+                        {% for n in financing.installments %}<label><input type="radio" name="calcTerms" value="{{ n }}"{% if forloop.last %} checked{% endif %} data-calc-terms><span>{{ n }}</span></label>{% endfor %}
+                    </div>
+                </fieldset>
+                <div class="calc-result tnum" aria-live="polite">
+                    <span>Cuota estimada</span>
+                    <strong data-calc-fee></strong>
+                    <small data-calc-detail></small>
+                </div>
+                <p class="calc-note">{{ financing.disclaimer }}</p>
+                <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}" target="_blank" rel="noopener" class="btn btn-wa" data-calc-send>
+                    <i class="bi bi-whatsapp" aria-hidden="true"></i> Consultar esta financiación
+                </a>
+            </div>
+        </details>
+        {% endif %}
         {% endif %}
 
         <div class="advisor">

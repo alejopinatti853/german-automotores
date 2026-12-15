@@ -380,4 +380,42 @@
             section.hidden = false;
         }
     }
+
+    /* ---------- Calculadora de cuotas en la ficha (sistema francés, solo estimativa) ---------- */
+    document.querySelectorAll('[data-calc]').forEach((box) => {
+        const price = Number(box.dataset.price) || 0;
+        const rate = (Number(box.dataset.rate) || 0) / 100 / 12;
+        const symbol = box.dataset.symbol || '$';
+        const down = box.querySelector('[data-calc-down]');
+        const used = box.querySelector('[data-calc-used]');
+        const fmt = (n) => `${symbol} ${Math.round(n).toLocaleString('es-AR')}`;
+        const usedValue = () => Number((used.value || '').replace(/\D/g, '')) || 0;
+        const terms = () => Number((box.querySelector('[data-calc-terms]:checked') || {}).value) || 12;
+
+        const update = () => {
+            const downAmount = price * Number(down.value) / 100;
+            const usedAmount = Math.min(usedValue(), downAmount);
+            const cash = downAmount - usedAmount;
+            const balance = price - downAmount;
+            const n = terms();
+            const fee = rate > 0 ? balance * rate / (1 - Math.pow(1 + rate, -n)) : balance / n;
+            box.querySelector('[data-calc-down-out]').textContent = `${down.value}% | ${fmt(downAmount)}`;
+            box.querySelector('[data-calc-fee]').textContent = `${n} cuotas de ${fmt(fee)}`;
+            box.querySelector('[data-calc-detail]').textContent = usedAmount
+                ? `Anticipo: ${fmt(usedAmount)} con tu usado y ${fmt(cash)} en efectivo. Saldo ${fmt(balance)}.`
+                : `Anticipo ${fmt(downAmount)} y saldo ${fmt(balance)}.`;
+            const msg = `Hola, quiero consultar la financiación del ${box.dataset.title}: anticipo ${fmt(downAmount)}`
+                + (usedAmount ? ` (con mi usado por ${fmt(usedAmount)})` : '')
+                + ` y ${n} cuotas de ${fmt(fee)} aprox.`;
+            box.querySelector('[data-calc-send]').href = `https://wa.me/${box.dataset.wa}?text=${encodeURIComponent(msg)}`;
+        };
+        used.addEventListener('input', () => {
+            const v = usedValue();
+            used.value = v ? v.toLocaleString('es-AR') : '';
+            update();
+        });
+        box.addEventListener('input', update);
+        box.addEventListener('change', update);
+        update();
+    });
 })();
