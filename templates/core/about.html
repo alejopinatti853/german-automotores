@@ -10,7 +10,9 @@
             <h1 class="page-title">{{ DEALERSHIP_NAME }}</h1>
             <p class="lead">Compra y venta de autos y motos, usados y 0 km. Todo el stock está publicado con fotos, ficha técnica y precio, y cada unidad se consulta directo por WhatsApp.</p>
 
-            {% if DEMO_MODE %}
+            {% if agency.about_text %}
+            <div class="agency-text">{{ agency.about_text|linebreaks }}</div>
+            {% elif DEMO_MODE %}
             <div class="demo-slot">
                 <strong>Espacio para la historia de la agencia</strong>
                 Año de apertura, quiénes atienden, fotos del salón y del equipo. Se completa con información de la concesionaria.

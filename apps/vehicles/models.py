@@ -311,3 +311,36 @@ class FinancingTerms(models.Model):
     @property
     def max_installments(self):
         return max(self.installments)
+
+
+AGENCY_TEXT_DEFAULT = (
+    'Germán Automotores es una agencia de Río Cuarto (Ing. Manuel Pizarro 234) especializada en la '
+    'comercialización de vehículos seleccionados. Con experiencia y atención personalizada, brindamos '
+    'asesoramiento integral, toma de permutas y opciones de financiación para que compres o cambies tu '
+    'auto con confianza.'
+)
+
+
+class AgencyInfo(models.Model):
+    """Textos de la página La agencia (registro único, editable desde el admin)."""
+    about_text = models.TextField(
+        'Texto de la agencia', blank=True, default=AGENCY_TEXT_DEFAULT,
+        help_text='Se ve en la página La agencia, debajo del título. Dejá una línea en blanco para separar párrafos. '
+                  'Si lo dejás vacío, no se muestra.')
+    updated_at = models.DateTimeField('Última actualización', auto_now=True)
+
+    class Meta:
+        verbose_name = 'La agencia'
+        verbose_name_plural = 'La agencia'
+
+    def __str__(self):
+        return 'Textos de La agencia'
+
+    def save(self, *args, **kwargs):
+        self.pk = 1  # registro unico
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def load(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj

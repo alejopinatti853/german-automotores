@@ -11,7 +11,7 @@ from django.urls import path
 from django.urls import reverse
 from django.utils.html import format_html
 
-from .models import Brand, FinancingTerms, Vehicle, VehicleImage
+from .models import AgencyInfo, Brand, FinancingTerms, Vehicle, VehicleImage
 
 
 # ---------------------------------------------------------------------------
@@ -416,3 +416,32 @@ class FinancingTermsAdmin(admin.ModelAdmin):
             'Para un auto de <strong>{}</strong>: anticipo de <strong>{}</strong> y '
             '<strong>{} cuotas de {}</strong> (aprox.).', fmt(price), fmt(down), n, fmt(cuota))
     example.short_description = 'Ejemplo con estos valores'
+
+
+# ---------------------------------------------------------------------------
+# La agencia (registro unico: se abre directo el formulario)
+# ---------------------------------------------------------------------------
+
+@admin.register(AgencyInfo)
+class AgencyInfoAdmin(admin.ModelAdmin):
+    fields = ('about_text',)
+    formfield_overrides = {models.TextField: {'widget': forms.Textarea(attrs={'rows': 8, 'style': 'width:100%'})}}
+
+    def changeform_view(self, request, object_id=None, form_url='', extra_context=None):
+        context = {'title': 'La agencia', 'subtitle': None, 'show_save_and_add_another': False,
+                   'show_save_and_continue': False, **(extra_context or {})}
+        return super().changeform_view(request, object_id, form_url, context)
+
+    def changelist_view(self, request, extra_context=None):
+        obj = AgencyInfo.load()
+        return redirect(reverse('admin:vehicles_agencyinfo_change', args=[obj.pk]))
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def response_change(self, request, obj):
+        self.message_user(request, 'Texto guardado. Ya se ve en la página La agencia.', messages.SUCCESS)
+        return redirect(reverse('admin:vehicles_agencyinfo_change', args=[obj.pk]))

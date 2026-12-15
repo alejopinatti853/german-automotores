@@ -124,3 +124,22 @@ class TradeInPageTestCase(TestCase):
 
     def test_in_sitemap(self):
         self.assertContains(self.client.get('/sitemap.xml'), '/tu-usado/')
+
+
+class AgencyTextTestCase(TestCase):
+    def test_about_shows_editable_text(self):
+        from apps.vehicles.models import AgencyInfo
+        self.assertContains(self.client.get('/nosotros/'), 'toma de permutas')
+        info = AgencyInfo.load()
+        info.about_text = 'Abrimos en 2010.\n\nAtiende Germán.'
+        info.save()
+        response = self.client.get('/nosotros/')
+        self.assertContains(response, '<p>Abrimos en 2010.</p>')
+        self.assertNotContains(response, 'toma de permutas')
+
+    def test_admin_opens_agency_form(self):
+        from django.contrib.auth.models import User
+        User.objects.create_superuser('admin', 'a@a.com', 'x')
+        self.client.login(username='admin', password='x')
+        response = self.client.get('/admin/vehicles/agencyinfo/', follow=True)
+        self.assertContains(response, 'Texto de la agencia')

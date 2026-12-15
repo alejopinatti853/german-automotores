@@ -26,12 +26,13 @@ class GermanAdminSite(admin.AdminSite):
             ('Autos y motos', 'vehicles.view_vehicle', 'admin:vehicles_vehicle_changelist', ['/vehicles/vehicle/', '/vehicles/brand/']),
             ('Consultas', 'inquiries.view_inquiry', 'admin:inquiries_inquiry_changelist', ['/inquiries/']),
             ('Financiación', 'vehicles.view_financingterms', 'admin:vehicles_financingterms_changelist', ['/vehicles/financingterms/']),
+            ('La agencia', 'vehicles.view_agencyinfo', 'admin:vehicles_agencyinfo_changelist', ['/vehicles/agencyinfo/']),
             ('Usuarios', 'auth.view_user', 'admin:auth_user_changelist', ['/auth/']),
         ]
         for label, perm, url_name, prefixes in sections:
             if user.has_perm(perm):
                 items.append((label, reverse(url_name), any(p in path for p in prefixes)))
-        icons = {'Inicio': 'home', 'Autos y motos': 'car', 'Consultas': 'chat', 'Financiación': 'money', 'Usuarios': 'users'}
+        icons = {'Inicio': 'home', 'Autos y motos': 'car', 'Consultas': 'chat', 'Financiación': 'money', 'La agencia': 'text', 'Usuarios': 'users'}
         context['ga_nav'] = [{'label': l, 'url': u, 'active': a, 'icon': icons.get(l, '')} for l, u, a in items]
         if user.has_perm('inquiries.view_inquiry'):
             from apps.inquiries.models import Inquiry

@@ -66,6 +66,8 @@ class AboutView(TemplateView):
         context = super().get_context_data(**kwargs)
         available = Vehicle.objects.filter(status='AVAILABLE')
         # Solo datos reales que salen del stock cargado
+        from apps.vehicles.models import AgencyInfo
+        context['agency'] = AgencyInfo.load()
         context['total_stock'] = available.count()
         context['brand_count'] = available.values('brand').distinct().count()
         context['body_count'] = available.values('body_type').distinct().count()

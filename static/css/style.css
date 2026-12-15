@@ -973,3 +973,7 @@ body.drawer-open { overflow: hidden; }
 .calc-result strong { font-family: var(--font-display); font-size: 1.5rem; color: var(--navy); line-height: 1.1; }
 .calc-result small { font-size: .8125rem; color: var(--ink-2); }
 .calc-note { font-size: .75rem; color: var(--muted); }
+
+/* Texto de la agencia (se edita en el admin) */
+.agency-text { margin-top: 1.25rem; padding-left: 1rem; border-left: 3px solid var(--accent); color: var(--ink-2); max-width: 62ch; }
+.agency-text p + p { margin-top: .75rem; }
