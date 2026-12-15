@@ -72,7 +72,7 @@
 
     {% if vehicles %}
     <div class="grid-cars">
-        {% for vehicle in vehicles %}{% include "vehicles/_vehicle_card.html" %}{% if forloop.counter|add:"-3"|divisibleby:8 and not forloop.last %}{% include "vehicles/_tradein_card.html" %}{% endif %}{% endfor %}
+        {% for vehicle in vehicles %}{% include "vehicles/_vehicle_card.html" %}{% if forloop.counter == 3 or forloop.counter|add:"-3"|divisibleby:8 and not forloop.last %}{% include "vehicles/_tradein_card.html" %}{% endif %}{% endfor %}
     </div>
     {% else %}
     <div class="empty">

@@ -496,3 +496,8 @@ class CatalogShowcaseTestCase(TestCase):
         response = self.client.get(self.cars[0].get_absolute_url())
         self.assertContains(response, 'data-recent-save')
         self.assertContains(response, 'data-recent-row')
+
+    def test_tradein_card_fills_short_grid(self):
+        self.cars[-1].delete()  # 8 unidades: 5 en el mosaico y 3 en la grilla
+        html = self.client.get('/catalogo/').content.decode()
+        self.assertEqual(html.count('class="car-card tradein-card"'), 1)
