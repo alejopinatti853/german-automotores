@@ -39,19 +39,20 @@
     {% if DEMO_MODE %}<meta name="robots" content="noindex, nofollow">{% endif %}
     {% block extra_head %}{% endblock %}
 </head>
-<body class="d-flex flex-column min-vh-100">
+<body class="d-flex flex-column min-vh-100 {% block body_class %}{% endblock %}">
 
     {% if DEMO_MODE %}
     <div class="demo-bar" role="note">
         <div class="container">
-            <strong>Propuesta de sitio web para {{ DEALERSHIP_NAME }}</strong>
-            <span>Versión de demostración: los autos, precios y condiciones son de ejemplo.</span>
+            <strong class="d-none d-md-inline">Propuesta de sitio web para {{ DEALERSHIP_NAME }}</strong>
+            <span class="d-none d-md-inline">Versión de demostración: los autos, precios y condiciones son de ejemplo.</span>
+            <span class="d-md-none"><strong>Versión demo</strong> · autos y precios de ejemplo</span>
         </div>
     </div>
     {% endif %}
 
     <!-- Topbar info -->
-    <div class="site-topbar">
+    <div class="site-topbar d-none d-lg-block">
         <div class="container d-flex justify-content-between align-items-center flex-wrap gap-2">
             <div class="d-flex align-items-center gap-3">
                 <span><i class="bi bi-geo-alt-fill text-primary me-1"></i> {{ DEALERSHIP_CITY }}</span>
@@ -76,6 +77,9 @@
                 </div>
             </a>
 
+            <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}" target="_blank" rel="noopener" class="nav-wa-mobile d-lg-none ms-auto" aria-label="Escribinos por WhatsApp">
+                <i class="bi bi-whatsapp"></i>
+            </a>
             <button class="navbar-toggler border-0 shadow-none p-1" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent" aria-controls="navbarContent" aria-expanded="false" aria-label="Toggle navigation">
                 <i class="bi bi-list fs-1 text-dark"></i>
             </button>

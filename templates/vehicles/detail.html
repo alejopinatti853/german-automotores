@@ -9,6 +9,8 @@
 {% block og_description %}{% if vehicle.version %}{{ vehicle.version }} · {% endif %}{{ vehicle.formatted_km }} km · {{ vehicle.get_transmission_display }} · {{ vehicle.get_fuel_type_display }}. Anticipo desde {{ DEALERSHIP_CURRENCY_SYMBOL }} {{ vehicle.formatted_min_down_payment }}. {{ DEALERSHIP_NAME }}, {{ DEALERSHIP_CITY }}.{% endblock %}
 {% block og_image_alt %}{{ vehicle.title }} {{ vehicle.year }}{% endblock %}
 
+{% block body_class %}page-detail{% endblock %}
+
 {% block content %}
 {% with images=vehicle.images.all %}
 
@@ -30,7 +32,7 @@
     <div class="row g-4 g-xl-5">
 
         <!-- Columna principal -->
-        <div class="col-lg-8">
+        <div class="col-lg-8 detail-main">
 
             <!-- Encabezado -->
             <header class="detail-header">
@@ -277,6 +279,19 @@
 
     </div>
 </div>
+
+{% if vehicle.status != 'SOLD' %}
+<!-- Barra fija en celular -->
+<div class="detail-mobile-bar d-lg-none">
+    <div class="detail-mobile-price tnum">
+        <strong>{{ DEALERSHIP_CURRENCY_SYMBOL }} {{ vehicle.formatted_price }}</strong>
+        <a href="#financiacion">Anticipo desde {{ DEALERSHIP_CURRENCY_SYMBOL }} {{ vehicle.formatted_min_down_payment }}</a>
+    </div>
+    <a href="{% url 'inquiries:whatsapp_redirect' vehicle.id %}" target="_blank" rel="nofollow noopener" class="btn btn-primary detail-mobile-cta">
+        <i class="bi bi-whatsapp"></i> Consultar
+    </a>
+</div>
+{% endif %}
 {% endwith %}
 {% endblock %}
 

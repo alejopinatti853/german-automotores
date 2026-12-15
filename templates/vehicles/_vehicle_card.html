@@ -22,9 +22,10 @@
     <div class="card-corporate-body">
         <span class="card-tagline tnum">{{ vehicle.year }}{% if vehicle.version %} · {{ vehicle.version }}{% endif %}</span>
         <h3 class="card-vehicle-title">
-            <a href="{{ vehicle.get_absolute_url }}" title="{{ vehicle.title }}">{{ vehicle.brand.name }} {{ vehicle.model_name }}</a>
+            <a href="{{ vehicle.get_absolute_url }}" title="{{ vehicle.title }}" class="stretched-link">{{ vehicle.brand.name }} {{ vehicle.model_name }}</a>
         </h3>
 
+        <div class="card-price-row">
         <div class="card-price-block">
             <div>
                 <span class="price-currency-tag">Contado</span>
@@ -35,6 +36,12 @@
                 <span>{{ DEALERSHIP_CURRENCY_SYMBOL }} {{ vehicle.formatted_min_down_payment }}</span>
             </div>
         </div>
+        <a href="{% url 'inquiries:whatsapp_redirect' vehicle.id %}" target="_blank" rel="nofollow noopener"
+           class="btn-whatsapp-icon-corporate card-wa-mobile d-md-none"
+           aria-label="Consultar por {{ vehicle.brand.name }} {{ vehicle.model_name }} por WhatsApp">
+            <i class="bi bi-whatsapp"></i>
+        </a>
+        </div>
 
         <dl class="card-specs-row tnum">
             <div><dt>Km</dt><dd>{{ vehicle.formatted_km }}</dd></div>
@@ -42,7 +49,7 @@
             <div><dt>Combustible</dt><dd>{{ vehicle.get_fuel_type_display }}</dd></div>
         </dl>
 
-        <div class="card-actions-row">
+        <div class="card-actions-row d-none d-md-flex">
             <a href="{{ vehicle.get_absolute_url }}" class="btn-detail-corporate">Ver ficha</a>
             <a href="{% url 'inquiries:whatsapp_redirect' vehicle.id %}" target="_blank" rel="nofollow noopener"
                class="btn-whatsapp-icon-corporate"

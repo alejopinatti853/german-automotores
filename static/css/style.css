@@ -1808,3 +1808,87 @@ body.has-compare .btn-floating-whatsapp { bottom: 84px; }
 
 .contact-form-box { border: 1px solid var(--line); border-radius: var(--radius-card); padding: 1.75rem; }
 @media (max-width: 575px) { .contact-form-box { padding: 1.25rem; } }
+
+/* ==========================================================================
+   Celular (≤ 991px): encabezado compacto, tarjetas tocables, barra fija en la ficha
+   Referencias: Kavak, Mercado Libre Autos, Porsche Finder, Tesla, Autocosmos
+   ========================================================================== */
+
+.nav-wa-mobile {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 40px; height: 40px; margin-right: 0.25rem;
+    color: #15803D; font-size: 1.3rem; text-decoration: none;
+    border: 1px solid var(--line); border-radius: 4px;
+}
+.nav-wa-mobile:hover { color: #15803D; background: #F4F4F5; }
+
+.card-price-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 0.75rem; }
+.card-price-row .card-price-block { flex: 1 1 auto; min-width: 0; }
+.vehicle-card-corporate { position: relative; }
+.vehicle-card-corporate .btn-compare-toggle { z-index: 3; }
+.vehicle-card-corporate .card-wa-mobile,
+.vehicle-card-corporate .card-actions-row { position: relative; z-index: 2; }
+
+.detail-mobile-bar { display: none; }
+.catalog-sort-bar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.catalog-sort-control { display: flex; align-items: center; gap: 0.5rem; }
+@media (min-width: 992px) { .catalog-sort-control .form-select { width: auto; } }
+
+@media (max-width: 991.98px) {
+    .btn-floating-whatsapp { display: none !important; }
+
+    .demo-bar { padding: 0.4rem 0; font-size: 0.8125rem; }
+    .demo-bar .container { justify-content: center; text-align: center; }
+
+    .site-navbar { padding: 0.5rem 0; }
+    .site-navbar .navbar-collapse { border-top: 1px solid var(--line); margin-top: 0.5rem; }
+    .site-navbar .navbar-nav .nav-link { padding: 0.8rem 0; border-bottom: 1px solid var(--line); font-size: 1rem; }
+
+    /* Detalle: foto primero, de borde a borde, como en Kavak */
+    .detail-crumbs { display: none; }
+    .detail-page { padding-top: 0; }
+    .detail-main { display: flex; flex-direction: column; }
+    .detail-main > .detail-stage-card { order: -1; margin: 0 calc(-0.5 * var(--bs-gutter-x)) 1rem !important; border-left: 0; border-right: 0; border-radius: 0; }
+    .page-detail main { padding-bottom: 76px; }
+
+    .detail-mobile-bar {
+        display: flex; align-items: center; gap: 0.75rem;
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 1030;
+        padding: 0.625rem 1rem calc(0.625rem + env(safe-area-inset-bottom));
+        background: #FFFFFF; border-top: 1px solid var(--line);
+    }
+    .detail-mobile-price { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+    .detail-mobile-price strong { font-family: var(--font-display); font-size: 1.4rem; font-weight: 700; color: var(--ink, #111827); }
+    .detail-mobile-price a { font-size: 0.75rem; color: #52525B; text-decoration: underline; text-underline-offset: 2px; }
+    .detail-mobile-cta { margin-left: auto; padding: 0.7rem 1.1rem; font-weight: 600; white-space: nowrap; display: inline-flex; gap: 0.4rem; align-items: center; }
+    body.page-detail.has-compare .compare-bar { bottom: 68px; }
+
+    /* Catálogo: barra Filtrar | Ordenar en dos mitades */
+    .catalog-sort-bar { position: sticky; top: 57px; z-index: 1010; padding: 0.5rem 0; margin-bottom: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    .catalog-sort-bar .catalog-filter-btn { display: inline-flex; justify-content: center; align-items: center; gap: 0.4rem; height: 42px; font-weight: 600; }
+    .catalog-sort-control .form-select { height: 42px; width: 100%; font-weight: 600; }
+}
+
+@media (max-width: 767.98px) {
+    /* Home: hero más corto */
+    .home-hero { padding-top: 1.25rem; }
+    .home-kicker { font-size: 0.6875rem; }
+    .hero-title { font-size: 2.4rem; }
+    .home-hero .hero-facts { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: 0.875rem; }
+    .hero-search-box { padding: 1.25rem; }
+
+    /* Destacados: carrusel horizontal (Porsche Finder / Tesla) */
+    .snap-row-mobile {
+        flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x mandatory;
+        margin-right: calc(-0.5 * var(--bs-gutter-x)); padding-right: 1rem;
+        scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    }
+    .snap-row-mobile::-webkit-scrollbar { display: none; }
+    .snap-row-mobile > [class*="col-"] { flex: 0 0 84%; max-width: 84%; scroll-snap-align: start; }
+
+    /* Tarjeta más compacta */
+    .card-corporate-body { padding: 0.875rem 1rem 1rem; }
+    .card-price-block { margin-bottom: 0; }
+    .card-specs-row { margin: 0.75rem 0 0; }
+    .card-wa-mobile { flex: 0 0 44px; width: 44px; height: 44px; }
+}
