@@ -34,6 +34,7 @@
         <p class="car-sold">Vendido{% if vehicle.updated_at %} en {{ vehicle.updated_at|date:"F"|lower }}{% endif %}</p>
         {% else %}
         <p class="car-sign-price tnum"><span class="price">{{ vehicle.price_symbol }} {{ vehicle.formatted_price }}</span><small>contado</small></p>
+        {% if financing.enabled %}<p class="car-sign-down tnum" aria-hidden="true">Anticipo {{ vehicle.price_symbol }} {{ vehicle.formatted_min_down_payment }}</p>{% endif %}
         {% endif %}
     </div>
 
