@@ -23,7 +23,7 @@ class InquiryForm(forms.ModelForm):
             'message': forms.Textarea(attrs={
                 'class': 'form-control',
                 'rows': 4,
-                'placeholder': '¿En qué podemos ayudarte? ¿Deseas coordinar un test drive o consultar financiación?'
+                'placeholder': 'Qué auto te interesa, si tenés usado para entregar, cómo querés pagar…'
             }),
             'vehicle': forms.HiddenInput(),
         }

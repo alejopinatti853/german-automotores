@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+
+{% block title %}Cotizá tu usado | {{ DEALERSHIP_NAME }}{% endblock %}
+{% block meta_description %}Cotizá tu auto usado en {{ DEALERSHIP_NAME }}, {{ DEALERSHIP_CITY }}. Lo tomamos como parte de pago o te lo compramos. Mandá los datos por WhatsApp.{% endblock %}
+
+{% block content %}
+<section class="section tradein-page">
+    <div class="wrap split">
+        <div>
+            <h1 class="page-title">Cotizá tu usado</h1>
+            <p class="lead">Lo tomamos como parte de pago de cualquier unidad del stock o te lo compramos. Si tu usado vale más que el auto que elegís, la diferencia es tuya.</p>
+
+            <ol class="steps steps-3">
+                <li><strong>Mandás los datos</strong><span>Completá el formulario y se abre WhatsApp con todo cargado. Ahí mismo podés mandar fotos.</span></li>
+                <li><strong>Lo vemos en la agencia</strong><span>Coordinamos para revisarlo{% if DEALERSHIP_ADDRESS %} en {{ DEALERSHIP_ADDRESS }}{% endif %} y te pasamos el valor final.</span></li>
+                <li><strong>Cerrás la operación</strong><span>Lo dejás como parte de pago o cobrás la diferencia a favor.</span></li>
+            </ol>
+        </div>
+
+        <div>
+            <h2 class="section-title">Datos de tu auto</h2>
+            <form class="form-grid tradein-full" data-tradein="{{ DEALERSHIP_WHATSAPP }}" data-name="{{ DEALERSHIP_NAME }}">
+                <div class="field full">
+                    <label class="label" for="tu-model">Marca y modelo</label>
+                    <input id="tu-model" name="modelo" type="text" class="input" placeholder="VW Gol Trend" required>
+                </div>
+                <div class="field full">
+                    <label class="label" for="tu-version">Versión (opcional)</label>
+                    <input id="tu-version" name="version" type="text" class="input" placeholder="1.6 Trendline 5 puertas">
+                </div>
+                <div class="field">
+                    <label class="label" for="tu-year">Año</label>
+                    <input id="tu-year" name="anio" type="number" min="1980" max="2030" class="input tnum" placeholder="2017" required>
+                </div>
+                <div class="field">
+                    <label class="label" for="tu-km">Kilómetros</label>
+                    <input id="tu-km" name="km" type="number" min="0" step="1000" class="input tnum" placeholder="85000" required>
+                </div>
+                <div class="field">
+                    <label class="label" for="tu-state">Estado</label>
+                    <select id="tu-state" name="estado" class="select">
+                        <option value="">Elegí una opción</option>
+                        <option>Muy bueno</option>
+                        <option>Bueno</option>
+                        <option>Con detalles</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label class="label" for="tu-plan">Qué querés hacer</label>
+                    <select id="tu-plan" name="plan" class="select">
+                        <option>Entregarlo como parte de pago</option>
+                        <option>Venderlo</option>
+                    </select>
+                </div>
+                {% if stock %}
+                <div class="field full">
+                    <label class="label" for="tu-unit">Unidad que te interesa (opcional)</label>
+                    <select id="tu-unit" name="unidad" class="select">
+                        <option value="">Todavía no sé</option>
+                        {% for v in stock %}<option value="{{ v.brand.name }} {{ v.model_name }} {{ v.year }}"{% if v.pk == selected_unit %} selected{% endif %}>{{ v.brand.name }} {{ v.model_name }} {{ v.year }}</option>{% endfor %}
+                    </select>
+                </div>
+                {% endif %}
+                <div class="field full">
+                    <label class="label" for="tu-notes">Algo más (opcional)</label>
+                    <textarea id="tu-notes" name="comentario" class="textarea" rows="3" placeholder="Service al día, cubiertas nuevas, un choque arreglado…"></textarea>
+                </div>
+                <div class="full">
+                    <button type="submit" class="btn btn-wa btn-block"><i class="bi bi-whatsapp" aria-hidden="true"></i> Enviar por WhatsApp</button>
+                    <p class="form-note">Se abre WhatsApp con los datos cargados. El valor final lo damos al ver el auto.</p>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -35,13 +35,13 @@
         <div class="section-head"><h2 class="section-title">Cómo comprar</h2></div>
         <ol class="steps">
             <li><strong>Elegí la unidad</strong><span>Filtrá por tipo, marca, año o precio y mirá fotos y ficha de cada unidad.</span></li>
-            <li><strong>Cotizá tu usado</strong><span>Mandá modelo, año y kilómetros por WhatsApp y te pasamos la tasación para entregarlo en parte de pago.</span></li>
+            <li><strong>Cotizá tu usado</strong><span>Mandá modelo, año y kilómetros desde <a href="{% url 'core:tradein' %}">Cotizá tu usado</a> y te pasamos la tasación para entregarlo en parte de pago.</span></li>
             {% if financing.enabled %}
             <li><strong>Armá la financiación</strong><span class="tnum">Anticipo desde el {{ financing.min_down_pct }}% y el saldo hasta en {{ financing.max_installments }} cuotas fijas.</span></li>
             {% else %}
             <li><strong>Reservá la unidad</strong><span>Con una seña la apartamos a tu nombre mientras coordinamos el pago y la transferencia.</span></li>
             {% endif %}
-            <li><strong>Vení a verlo</strong><span>Coordinamos la visita y la prueba de manejo{% if DEALERSHIP_ADDRESS %} en {{ DEALERSHIP_ADDRESS }}{% endif %}.</span></li>
+            <li><strong>Vení a verlo</strong><span>Coordinamos la visita para que lo veas en persona{% if DEALERSHIP_ADDRESS %} en {{ DEALERSHIP_ADDRESS }}{% endif %}.</span></li>
         </ol>
     </div>
 </section>

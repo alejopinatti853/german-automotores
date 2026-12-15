@@ -177,7 +177,14 @@
         form.addEventListener('submit', (e) => {
             e.preventDefault();
             const km = Number(form.km.value).toLocaleString('es-AR');
-            const msg = `Hola ${form.dataset.name}, quiero cotizar mi usado: ${form.modelo.value.trim()}, año ${form.anio.value}, ${km} km.`;
+            const value = (name) => (form.elements[name] ? form.elements[name].value.trim() : '');
+            const car = [value('modelo'), value('version')].filter(Boolean).join(' ');
+            const lines = [`Hola ${form.dataset.name}, quiero cotizar mi usado: ${car}, año ${value('anio')}, ${km} km.`];
+            if (value('estado')) lines.push(`Estado: ${value('estado')}.`);
+            if (value('plan')) lines.push(`Quiero: ${value('plan').toLowerCase()}.`);
+            if (value('unidad')) lines.push(`Me interesa: ${value('unidad')}.`);
+            if (value('comentario')) lines.push(value('comentario'));
+            const msg = lines.join('\n');
             window.open(`https://wa.me/${form.dataset.tradein}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
         });
     });
@@ -321,5 +328,56 @@
         window.addEventListener('scroll', onScroll, { passive: true });
         window.addEventListener('resize', onScroll, { passive: true });
         update();
+    }
+
+    /* ---------- Vistos recientemente (guardado solo en el navegador de la persona) ---------- */
+    {
+        const KEY = 'ga_recent';
+        const MAX = 8;
+        const read = () => {
+            try { const list = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(list) ? list : []; }
+            catch (e) { return []; }
+        };
+        const safeImg = (src) => (typeof src === 'string' && (/^https:\/\//.test(src) || /^\/(?!\/)/.test(src)) ? src : '');
+        const safeUrl = (url) => (typeof url === 'string' && /^\/catalogo\/[\w-]+\/$/.test(url) ? url : '');
+
+        const save = document.querySelector('[data-recent-save]');
+        const current = save ? save.dataset.url : '';
+        let list = read();
+        if (save) {
+            const item = { url: save.dataset.url, title: save.dataset.title, year: save.dataset.year, price: save.dataset.price, img: save.dataset.img };
+            list = [item, ...list.filter((x) => x && x.url !== item.url)].slice(0, MAX);
+            try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* modo privado: no se guarda */ }
+        }
+
+        const section = document.querySelector('[data-recent]');
+        const row = section && section.querySelector('[data-recent-row]');
+        const items = list.filter((x) => x && safeUrl(x.url) && x.url !== current).slice(0, 6);
+        if (row && items.length) {
+            items.forEach((x) => {
+                const a = document.createElement('a');
+                a.className = 'recent-item';
+                a.href = safeUrl(x.url);
+                const media = document.createElement('span');
+                media.className = 'recent-media';
+                const src = safeImg(x.img);
+                if (src) {
+                    const img = document.createElement('img');
+                    img.src = src; img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
+                    media.appendChild(img);
+                }
+                const meta = document.createElement('span');
+                meta.className = 'recent-year tnum';
+                meta.textContent = String(x.year || '');
+                const title = document.createElement('strong');
+                title.textContent = String(x.title || '');
+                const price = document.createElement('span');
+                price.className = 'recent-price tnum';
+                price.textContent = String(x.price || '');
+                a.append(media, meta, title, price);
+                row.appendChild(a);
+            });
+            section.hidden = false;
+        }
     }
 })();

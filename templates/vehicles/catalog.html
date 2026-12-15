@@ -50,9 +50,29 @@
     </div>
     {% endif %}
 
+    {% if showcase %}
+    <!-- Destacados: uno grande y cuatro chicos -->
+    <h2 class="visually-hidden">Destacados</h2>
+    <div class="showcase">
+        {% for vehicle in showcase %}
+        <a href="{{ vehicle.get_absolute_url }}" class="showcase-item{% if forloop.first %} is-big{% endif %}">
+            <img src="{{ vehicle.cover_image.best_url }}" alt="" {% if forloop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async">
+            {% if vehicle.condition == '0KM' %}<span class="badge showcase-badge">0 km</span>{% endif %}
+            <span class="showcase-sign">
+                <span class="showcase-name">
+                    <span class="car-year tnum">{{ vehicle.year }}</span>
+                    <strong>{{ vehicle.brand.name }} {{ vehicle.model_name }}</strong>
+                </span>
+                <span class="showcase-price tnum">{{ vehicle.price_symbol }} {{ vehicle.formatted_price }}</span>
+            </span>
+        </a>
+        {% endfor %}
+    </div>
+    {% endif %}
+
     {% if vehicles %}
     <div class="grid-cars">
-        {% for vehicle in vehicles %}{% include "vehicles/_vehicle_card.html" %}{% endfor %}
+        {% for vehicle in vehicles %}{% include "vehicles/_vehicle_card.html" %}{% if forloop.counter|add:"-3"|divisibleby:8 and not forloop.last %}{% include "vehicles/_tradein_card.html" %}{% endif %}{% endfor %}
     </div>
     {% else %}
     <div class="empty">
@@ -76,6 +96,8 @@
     </nav>
     {% endif %}
 </section>
+
+{% include "vehicles/_recent.html" %}
 
 <!-- Panel de filtros -->
 <div class="drawer" id="filters" role="dialog" aria-modal="true" aria-labelledby="filtersTitle">

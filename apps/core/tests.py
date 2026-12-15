@@ -103,3 +103,24 @@ class AntislopFixesTestCase(TestCase):
                                        mileage=1000, price=1000000, status=Vehicle.Status.AVAILABLE)
             VehicleImage.objects.create(vehicle=v, external_url=f'https://example.com/{i}.jpg', is_cover=True)
         self.assertContains(self.client.get('/'), 'data-hero-pause')
+
+
+class TradeInPageTestCase(TestCase):
+    def test_page_and_nav(self):
+        response = self.client.get('/tu-usado/')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, '<h1 class="page-title">Cotizá tu usado</h1>', html=False)
+        self.assertContains(response, 'data-tradein=')
+        self.assertContains(response, 'name="estado"')
+        home = self.client.get('/')
+        self.assertContains(home, 'href="/tu-usado/"')
+
+    def test_preselects_unit(self):
+        from apps.vehicles.models import Brand, Vehicle
+        v = Vehicle.objects.create(brand=Brand.objects.create(name='Ford'), model_name='Ranger', year=2021,
+                                   mileage=1, price=1, status='AVAILABLE')
+        response = self.client.get(f'/tu-usado/?unidad={v.pk}')
+        self.assertContains(response, 'value="Ford Ranger 2021" selected')
+
+    def test_in_sitemap(self):
+        self.assertContains(self.client.get('/sitemap.xml'), '/tu-usado/')

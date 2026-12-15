@@ -61,6 +61,7 @@
             {% with url_name=request.resolver_match.url_name %}
             <nav class="main-nav" id="mainNav" aria-label="Principal">
                 <a href="{% url 'vehicles:catalog' %}" class="{% if url_name == 'catalog' or url_name == 'detail' %}is-active{% endif %}">Stock</a>
+                <a href="{% url 'core:tradein' %}" class="{% if url_name == 'tradein' %}is-active{% endif %}">Cotizá tu usado</a>
                 <a href="{% url 'core:about' %}" class="{% if url_name == 'about' %}is-active{% endif %}">La agencia</a>
                 <a href="{% url 'core:contact' %}" class="{% if url_name == 'contact' %}is-active{% endif %}">Contacto</a>
                 <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}?text={% filter urlencode %}Hola {{ DEALERSHIP_NAME }}, estoy viendo la web y tengo una consulta.{% endfilter %}"
@@ -106,6 +107,7 @@
             <nav aria-label="Secciones">
                 <h2 class="footer-title">Secciones</h2>
                 <a href="{% url 'vehicles:catalog' %}">Stock</a>
+                <a href="{% url 'core:tradein' %}">Cotizá tu usado</a>
                 <a href="{% url 'core:about' %}">La agencia</a>
                 <a href="{% url 'core:contact' %}">Contacto</a>
             </nav>

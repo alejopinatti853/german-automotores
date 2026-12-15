@@ -24,7 +24,32 @@ class VehicleListView(FilterView):
     filterset_class = VehicleFilter
     paginate_by = 12
 
+    SHOWCASE_SIZE = 5
+
+    def _showcase(self):
+        """Mosaico de destacados arriba del catálogo: solo sin filtros ni orden elegido, y si hay stock para
+        llenarlo. Primero los marcados "En portada", después los últimos ingresos; todos con foto."""
+        if hasattr(self, '_showcase_cache'):
+            return self._showcase_cache
+        picked = []
+        if not any(v for k, v in self.request.GET.items() if k != 'page'):
+            available = (Vehicle.objects.filter(status='AVAILABLE').select_related('brand')
+                         .prefetch_related('images').order_by('-is_featured', '-created_at'))
+            if available.count() > self.SHOWCASE_SIZE:
+                picked = [v for v in available[:20] if v.cover_image][:self.SHOWCASE_SIZE]
+                if len(picked) < self.SHOWCASE_SIZE:
+                    picked = []
+        self._showcase_cache = picked
+        return picked
+
     def get_queryset(self):
+        queryset = self.base_queryset()
+        showcase = self._showcase()
+        if showcase:  # los del mosaico no se repiten en la grilla
+            queryset = queryset.exclude(pk__in=[v.pk for v in showcase])
+        return queryset
+
+    def base_queryset(self):
         # Excluir vendidos por defecto del catalogo principal o mostrarlos al final
         queryset = (
             Vehicle.objects.filter(status__in=['AVAILABLE', 'RESERVED'])
@@ -48,7 +73,9 @@ class VehicleListView(FilterView):
         context = super().get_context_data(**kwargs)
         context['brands'] = Brand.objects.all().order_by('name')
         context['current_order'] = self.request.GET.get('order', '-created_at')
-        context['total_results'] = self.filterset.qs.count() if hasattr(self, 'filterset') else 0
+        context['total_results'] = (self.filterset.qs.count() if hasattr(self, 'filterset') else 0) + len(self._showcase())
+        page = context.get('page_obj')
+        context['showcase'] = self._showcase() if not page or page.number == 1 else []
         context['active_filters'] = self._active_filters()
         context['body_tabs'] = self._body_tabs()
         context['page_title'] = self._page_title()
@@ -75,7 +102,7 @@ class VehicleListView(FilterView):
         """Cuenta unidades por `field` aplicando todos los filtros menos `key`."""
         data = self.request.GET.copy()
         data.pop(key, None)
-        qs = VehicleFilter(data, queryset=self.get_queryset()).qs.order_by()
+        qs = VehicleFilter(data, queryset=self.base_queryset()).qs.order_by()
         return {row[field]: row['n'] for row in qs.values(field).annotate(n=Count('id'))}
 
     def _body_tabs(self):
@@ -84,7 +111,7 @@ class VehicleListView(FilterView):
         data = self.request.GET.copy()
         data.pop('kind', None)
         data.pop('body_type', None)
-        qs = VehicleFilter(data, queryset=self.get_queryset()).qs.order_by()
+        qs = VehicleFilter(data, queryset=self.base_queryset()).qs.order_by()
         counts = {row['body_type']: row['n'] for row in qs.values('body_type').annotate(n=Count('id'))}
         current = self.request.GET.get('body_type', '')
         in_motos = self.request.GET.get('kind') == 'MOTO' or current in Vehicle.MOTO_TYPES
@@ -203,6 +230,6 @@ class VehicleDetailView(DetailView):
             .filter(brand=vehicle.brand)
             .exclude(pk=vehicle.pk)
             .select_related('brand')
-            .prefetch_related('images')[:3]
+            .prefetch_related('images')[:4]
         )
         return context

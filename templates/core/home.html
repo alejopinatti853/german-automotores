@@ -19,6 +19,13 @@
                     <option value="">Todas las marcas</option>
                     {% for brand in brands %}<option value="{{ brand.id }}">{{ brand.name }}</option>{% endfor %}
                 </select>
+                {% if budget_options %}
+                <label for="hero-budget" class="visually-hidden">Presupuesto</label>
+                <select id="hero-budget" name="max_price">
+                    <option value="">Cualquier precio</option>
+                    {% for opt in budget_options %}<option value="{{ opt.value }}">{{ opt.label }} ({{ opt.count }})</option>{% endfor %}
+                </select>
+                {% endif %}
                 <button type="submit" class="btn btn-primary">Buscar</button>
             </form>
 
@@ -80,12 +87,15 @@
     </div>
 </section>
 
+{% include "vehicles/_recent.html" %}
+
 <!-- Tomamos tu usado -->
-<section class="section band-dark" data-stage="Tu usado">
+<section class="section band-dark" data-stage="Tu usado" id="tu-usado">
     <div class="wrap tradein">
         <div>
             <h2 class="section-title">Tomamos tu usado</h2>
             <p>Mandanos modelo, año y kilómetros y te pasamos la cotización por WhatsApp. Lo dejás como parte de pago o te lo compramos.</p>
+            <p><a href="{% url 'core:tradein' %}" class="tradein-more">Cómo funciona y formulario completo</a></p>
         </div>
         <form class="tradein-form" data-tradein="{{ DEALERSHIP_WHATSAPP }}" data-name="{{ DEALERSHIP_NAME }}">
             <div class="field">

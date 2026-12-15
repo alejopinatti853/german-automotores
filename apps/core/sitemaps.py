@@ -8,13 +8,13 @@ class PagesSitemap(Sitemap):
     changefreq = 'weekly'
 
     def items(self):
-        return ['core:home', 'vehicles:catalog', 'core:about', 'core:contact']
+        return ['core:home', 'vehicles:catalog', 'core:tradein', 'core:about', 'core:contact']
 
     def location(self, item):
         return reverse(item)
 
     def priority(self, item):
-        return {'core:home': 1.0, 'vehicles:catalog': 0.9}.get(item, 0.5)
+        return {'core:home': 1.0, 'vehicles:catalog': 0.9, 'core:tradein': 0.8}.get(item, 0.5)
 
 
 class VehiclesSitemap(Sitemap):

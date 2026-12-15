@@ -23,7 +23,7 @@ class HomeView(TemplateView):
             context['og_image'] = absolute_image_url(self.request, hero.cover_image)
 
         # Grilla: destacados primero y después los últimos ingresos, sin repetir el del hero
-        context['home_vehicles'] = [v for v in candidates if v != hero][:6]
+        context['home_vehicles'] = [v for v in candidates if v != hero][:8]
 
         # Accesos por tipo, solo los que hay en stock (las motos juntas en un solo acceso)
         counts = dict(available.order_by().values_list('body_type').annotate(n=Count('id')))
@@ -36,6 +36,7 @@ class HomeView(TemplateView):
         if moto_count:
             context['body_shortcuts'].append({'label': 'Motos', 'count': moto_count, 'url': f'{catalog_url}?kind=MOTO'})
         context['brands'] = Brand.objects.filter(vehicles__status='AVAILABLE').distinct().order_by('name')
+        context['budget_options'] = budget_options(available)
         context['total_stock'] = sum(counts.values())
 
         # Vendidos recientemente (solo con foto y si hay al menos dos: da confianza, no relleno)
@@ -43,6 +44,20 @@ class HomeView(TemplateView):
                 .prefetch_related('images').order_by('-updated_at')[:8] if v.cover_image][:3]
         context['recently_sold'] = sold if len(sold) >= 2 else []
         return context
+
+def budget_options(available):
+    """Topes de presupuesto para el buscador de la portada, solo los que suman unidades nuevas."""
+    from apps.vehicles.views import with_price_ars
+    prices = sorted(float(p) for p in with_price_ars(available.order_by()).values_list('price_ars', flat=True))
+    options, last = [], 0
+    for millions in (3, 5, 8, 10, 12, 15, 20, 25, 30, 40, 50, 75, 100, 150):
+        top = millions * 1_000_000
+        count = sum(1 for p in prices if p <= top)
+        if count > last and count < len(prices):
+            options.append({'value': top, 'label': f'Hasta $ {millions} millones', 'count': count})
+            last = count
+    return options
+
 
 class AboutView(TemplateView):
     template_name = 'core/about.html'
@@ -59,6 +74,20 @@ class AboutView(TemplateView):
             (v for v in available.filter(is_featured=True).select_related('brand').prefetch_related('images')
              if v.cover_image), None)
         return context
+
+class TradeInView(TemplateView):
+    """Cotizá tu usado: formulario que arma el mensaje de WhatsApp con los datos del auto."""
+    template_name = 'core/tradein.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        # Para elegir por qué unidad lo quiere cambiar (opcional); ?unidad=<id> la deja elegida
+        context['stock'] = (Vehicle.objects.filter(status='AVAILABLE').select_related('brand')
+                            .order_by('brand__name', 'model_name'))
+        selected = self.request.GET.get('unidad', '')
+        context['selected_unit'] = int(selected) if selected.isdigit() else None
+        return context
+
 
 class ContactView(TemplateView):
     template_name = 'core/contact.html'

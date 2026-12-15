@@ -114,7 +114,7 @@ class FinancingAndDetailTestCase(TestCase):
         response = self.client.get(self.vehicle.get_absolute_url())
         self.assertContains(response, 'Delantera (4x2)')
         self.assertContains(response, 'ABS')
-        self.assertContains(response, 'Agendá tu test drive')
+        self.assertNotContains(response, 'test drive')
 
     def test_inquiry_without_message_gets_default(self):
         from apps.inquiries.models import Inquiry
@@ -446,3 +446,53 @@ class MotoAdminFormTestCase(TestCase):
         self.assertContains(response, 'data-ga-kind="MOTO_CALLE,MOTO_ENDURO,MOTO_SCOOTER"')
         self.assertContains(response, 'id="id_displacement"')
         self.assertContains(response, 'Cargar unidad')
+
+
+class CatalogShowcaseTestCase(TestCase):
+    def setUp(self):
+        from apps.vehicles.models import VehicleImage
+        brand = Brand.objects.create(name='Renault')
+        self.cars = []
+        for i in range(9):
+            v = Vehicle.objects.create(brand=brand, model_name=f'Kwid {i}', year=2020, mileage=1000 * i,
+                                       price=(i + 1) * 3_000_000, status='AVAILABLE', is_featured=i < 2)
+            VehicleImage.objects.create(vehicle=v, external_url=f'https://example.com/{i}.jpg', is_cover=True)
+            self.cars.append(v)
+
+    def test_showcase_without_filters_and_not_repeated(self):
+        response = self.client.get('/catalogo/')
+        showcase = response.context['showcase']
+        self.assertEqual(len(showcase), 5)
+        self.assertTrue(all(v.is_featured for v in showcase[:2]))
+        grid = list(response.context['vehicles'])
+        self.assertEqual(len(grid), 4)
+        self.assertFalse(set(v.pk for v in showcase) & set(v.pk for v in grid))
+        self.assertEqual(response.context['total_results'], 9)
+        tabs = {t['label']: t['count'] for t in response.context['body_tabs']}
+        self.assertEqual(tabs['Todos'], 9)
+
+    def test_no_showcase_with_filters(self):
+        response = self.client.get('/catalogo/?brand=%d' % self.cars[0].brand_id)
+        self.assertEqual(response.context['showcase'], [])
+        self.assertEqual(len(response.context['vehicles']), 9)
+
+    def test_tradein_card_after_third_vehicle(self):
+        response = self.client.get('/catalogo/?brand=%d' % self.cars[0].brand_id)
+        html = response.content.decode()
+        self.assertEqual(html.count('class="car-card tradein-card"'), 1)
+        before = html.split('tradein-card')[0]
+        self.assertEqual(before.count('<article class="car-card">'), 3)
+
+    def test_home_budget_options(self):
+        response = self.client.get('/')
+        options = response.context['budget_options']
+        self.assertTrue(options)
+        self.assertEqual(options[0]['value'], 3_000_000)
+        self.assertEqual(options[0]['count'], 1)
+        self.assertContains(response, 'name="max_price"')
+        self.assertContains(response, 'id="tu-usado"')
+
+    def test_detail_saves_recent(self):
+        response = self.client.get(self.cars[0].get_absolute_url())
+        self.assertContains(response, 'data-recent-save')
+        self.assertContains(response, 'data-recent-row')

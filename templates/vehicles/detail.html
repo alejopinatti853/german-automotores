@@ -84,8 +84,6 @@
             <a href="{% url 'inquiries:whatsapp_redirect' vehicle.id %}" target="_blank" rel="nofollow noopener" class="btn btn-wa">
                 <i class="bi bi-whatsapp" aria-hidden="true"></i> Consultar por WhatsApp
             </a>
-            <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}?text={% filter urlencode %}Hola{% if DEALERSHIP_ADVISOR_NAME %} {{ DEALERSHIP_ADVISOR_NAME }}{% endif %}, quiero coordinar un test drive del {{ vehicle.title }} ({{ vehicle.year }}, Ref #{{ vehicle.pk }}). ¿Qué día y horario tienen disponible?{% endfilter %}"
-               target="_blank" rel="noopener" class="btn btn-line">Agendá tu test drive</a>
         </div>
         {% endif %}
 
@@ -181,6 +179,11 @@
     </div>
 </section>
 {% endif %}
+
+{% include "vehicles/_recent.html" %}
+<span hidden data-recent-save data-url="{{ vehicle.get_absolute_url }}" data-title="{{ vehicle.brand.name }} {{ vehicle.model_name }}"
+      data-year="{{ vehicle.year }}" data-price="{% if vehicle.status == 'SOLD' %}Vendido{% else %}{{ vehicle.price_symbol }} {{ vehicle.formatted_price }}{% endif %}"
+      data-img="{{ vehicle.cover_image.best_url|default:'' }}"></span>
 
 {% if vehicle.status != 'SOLD' %}
 <div class="mobile-buy" aria-hidden="false">
