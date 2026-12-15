@@ -85,6 +85,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'django.contrib.humanize',
+    'django.contrib.sitemaps',
 
     # Third party apps
     'django_filters',
@@ -256,8 +257,14 @@ DEALERSHIP_NAME = os.getenv('DEALERSHIP_NAME', 'Germán Automotores')
 DEALERSHIP_CITY = os.getenv('DEALERSHIP_CITY', 'Río Cuarto, Córdoba')
 # Datos de la agencia: vacios hasta que la concesionaria los confirme (no se inventan)
 DEALERSHIP_ADDRESS = os.getenv('DEALERSHIP_ADDRESS', '').strip()
-if 'Principal 1234' in DEALERSHIP_ADDRESS:  # direccion de ejemplo de versiones anteriores
-    DEALERSHIP_ADDRESS = ''
+if not DEALERSHIP_ADDRESS or 'Principal 1234' in DEALERSHIP_ADDRESS:  # vacia o la de ejemplo vieja
+    DEALERSHIP_ADDRESS = 'Ing. Manuel Pizarro 234, Río Cuarto, Córdoba'
+DEALERSHIP_STREET = os.getenv('DEALERSHIP_STREET', '').strip() or DEALERSHIP_ADDRESS.split(',')[0].strip()
+DEALERSHIP_POSTAL_CODE = os.getenv('DEALERSHIP_POSTAL_CODE', 'X5802').strip()
+# Lo que se busca en Google Maps: con el nombre cae directo en la ficha de la agencia
+DEALERSHIP_MAPS_QUERY = os.getenv('DEALERSHIP_MAPS_QUERY', '').strip() or f"German Automotores, {DEALERSHIP_ADDRESS}"
+# Coordenadas de la agencia (para Google y el mapa)
+DEALERSHIP_GEO = os.getenv('DEALERSHIP_GEO', '-33.14996,-64.35977').strip()
 DEALERSHIP_WHATSAPP = os.getenv('DEALERSHIP_WHATSAPP', '5493584156833')
 DEALERSHIP_CURRENCY = os.getenv('DEALERSHIP_CURRENCY', 'ARS')
 DEALERSHIP_CURRENCY_SYMBOL = os.getenv('DEALERSHIP_CURRENCY_SYMBOL', '$')

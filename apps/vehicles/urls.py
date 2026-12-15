@@ -1,10 +1,12 @@
 from django.urls import path
-from .views import VehicleCompareView, VehicleDetailView, VehicleListView
+from django.views.generic import RedirectView
+from .views import VehicleDetailView, VehicleListView
 
 app_name = 'vehicles'
 
 urlpatterns = [
     path('', VehicleListView.as_view(), name='catalog'),
-    path('comparar/', VehicleCompareView.as_view(), name='compare'),
+    # El comparador se quitó: los enlaces viejos vuelven al catálogo
+    path('comparar/', RedirectView.as_view(pattern_name='vehicles:catalog', permanent=False)),
     path('<slug:slug>/', VehicleDetailView.as_view(), name='detail'),
 ]

@@ -4,29 +4,16 @@
 {% block meta_description %}Contacto de {{ DEALERSHIP_NAME }} en {{ DEALERSHIP_CITY }}: WhatsApp{% if DEALERSHIP_ADDRESS %}, dirección{% endif %} y formulario de consulta.{% endblock %}
 
 {% block content %}
-<div class="detail-crumbs">
-    <div class="container">
-        <nav aria-label="breadcrumb">
-            <ol class="breadcrumb mb-0">
-                <li class="breadcrumb-item"><a href="{% url 'core:home' %}">Inicio</a></li>
-                <li class="breadcrumb-item active" aria-current="page">Contacto</li>
-            </ol>
-        </nav>
-    </div>
-</div>
+<section class="section">
+    <div class="wrap split">
+        <div class="reveal">
+            <span class="eyebrow">{{ DEALERSHIP_CITY }}</span>
+            <h1 class="page-title">Contacto</h1>
 
-<div class="container contact-page">
-    <header class="catalog-head px-0">
-        <span class="home-kicker">{{ DEALERSHIP_CITY }}</span>
-        <h1 class="section-title">Contacto</h1>
-    </header>
-
-    <div class="row g-4 g-lg-5">
-        <div class="col-lg-5">
             <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}?text={% filter urlencode %}Hola {{ DEALERSHIP_NAME }}, quería hacerles una consulta.{% endfilter %}"
-               target="_blank" rel="noopener" class="contact-whatsapp">
-                <span class="contact-whatsapp-label">La forma más rápida</span>
-                <strong><i class="bi bi-whatsapp"></i> Escribinos por WhatsApp</strong>
+               target="_blank" rel="noopener" class="wa-card" style="margin-top:2rem">
+                <small>La forma más rápida</small>
+                <strong><i class="bi bi-whatsapp" aria-hidden="true"></i> Escribinos por WhatsApp</strong>
                 <span class="tnum">+{{ DEALERSHIP_WHATSAPP }}</span>
             </a>
 
@@ -34,57 +21,53 @@
                 <div>
                     <dt>Dirección</dt>
                     <dd>
-                        {% if DEALERSHIP_ADDRESS %}
-                        {{ DEALERSHIP_ADDRESS }}
-                        <a href="https://www.google.com/maps/search/?api=1&query={{ DEALERSHIP_ADDRESS|urlencode }}" target="_blank" rel="noopener" class="d-block small mt-1">Cómo llegar ↗</a>
-                        {% else %}
-                        {{ DEALERSHIP_CITY }}{% if DEMO_MODE %} <span class="demo-inline">dirección a confirmar</span>{% endif %}
-                        {% endif %}
+                        {{ DEALERSHIP_ADDRESS }} · <a href="{{ DEALERSHIP_DIRECTIONS_URL }}" target="_blank" rel="noopener">Cómo llegar</a>
                     </dd>
                 </div>
                 <div>
                     <dt>Horarios</dt>
-                    <dd>{% if DEALERSHIP_HOURS %}{{ DEALERSHIP_HOURS }}{% else %}Consultá por WhatsApp{% if DEMO_MODE %} <span class="demo-inline">horario a confirmar</span>{% endif %}{% endif %}</dd>
+                    <dd>{% if DEALERSHIP_HOURS %}{{ DEALERSHIP_HOURS }}{% else %}Consultá por WhatsApp{% if DEMO_MODE %}<span class="demo-inline">horario a confirmar</span>{% endif %}{% endif %}</dd>
                 </div>
                 {% if DEALERSHIP_EMAIL %}
-                <div>
-                    <dt>Email</dt>
-                    <dd><a href="mailto:{{ DEALERSHIP_EMAIL }}">{{ DEALERSHIP_EMAIL }}</a></dd>
-                </div>
+                <div><dt>Email</dt><dd><a href="mailto:{{ DEALERSHIP_EMAIL }}">{{ DEALERSHIP_EMAIL }}</a></dd></div>
                 {% endif %}
             </dl>
+
+            <!-- Mapa: se carga recién cuando llega a la pantalla -->
+            <figure class="map">
+                <iframe src="{{ DEALERSHIP_MAP_EMBED }}" title="Mapa: {{ DEALERSHIP_NAME }}, {{ DEALERSHIP_ADDRESS }}"
+                        loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+                <figcaption>
+                    <span>{{ DEALERSHIP_ADDRESS }}</span>
+                    <a href="{{ DEALERSHIP_DIRECTIONS_URL }}" target="_blank" rel="noopener" class="link-arrow">Cómo llegar <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+                </figcaption>
+            </figure>
         </div>
 
-        <div class="col-lg-7">
-            <section class="contact-form-box">
-                <h2 class="detail-section-title mb-1">Dejanos tu consulta</h2>
-                <p class="text-muted mb-4">Te respondemos por WhatsApp o por teléfono.</p>
-                <form action="{% url 'inquiries:create' %}" method="post">
-                    {% csrf_token %}
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label class="filter-group-label" for="cName">Nombre</label>
-                            <input id="cName" type="text" name="full_name" class="form-control form-control-corporate" required autocomplete="name">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="filter-group-label" for="cPhone">Teléfono</label>
-                            <input id="cPhone" type="tel" name="phone" class="form-control form-control-corporate" placeholder="358 1234567" required autocomplete="tel">
-                        </div>
-                        <div class="col-12">
-                            <label class="filter-group-label" for="cEmail">Email (opcional)</label>
-                            <input id="cEmail" type="email" name="email" class="form-control form-control-corporate" autocomplete="email">
-                        </div>
-                        <div class="col-12">
-                            <label class="filter-group-label" for="cMsg">Consulta</label>
-                            <textarea id="cMsg" name="message" class="form-control form-control-corporate" rows="4" placeholder="Qué auto buscás, si tenés usado para entregar, cómo querés pagar…" required></textarea>
-                        </div>
-                        <div class="col-12">
-                            <button type="submit" class="btn btn-primary px-4 py-2">Enviar consulta</button>
-                        </div>
-                    </div>
-                </form>
-            </section>
+        <div class="reveal" style="--d:.1s">
+            <h2 class="section-title">Dejanos tu consulta</h2>
+            <p style="margin-top:.5rem;color:var(--muted)">Te respondemos por WhatsApp o por teléfono.</p>
+            <form action="{% url 'inquiries:create' %}" method="post" class="form-grid">
+                {% csrf_token %}
+                <div class="field">
+                    <label class="label" for="cName">Nombre</label>
+                    <input id="cName" type="text" name="full_name" class="input" required autocomplete="name">
+                </div>
+                <div class="field">
+                    <label class="label" for="cPhone">Teléfono</label>
+                    <input id="cPhone" type="tel" name="phone" class="input" placeholder="358 1234567" required autocomplete="tel">
+                </div>
+                <div class="field full">
+                    <label class="label" for="cEmail">Email (opcional)</label>
+                    <input id="cEmail" type="email" name="email" class="input" autocomplete="email">
+                </div>
+                <div class="field full">
+                    <label class="label" for="cMsg">Consulta</label>
+                    <textarea id="cMsg" name="message" class="textarea" rows="4" placeholder="Qué auto buscás, si tenés usado para entregar, cómo querés pagar…" required></textarea>
+                </div>
+                <div class="full"><button type="submit" class="btn btn-dark">Enviar consulta</button></div>
+            </form>
         </div>
     </div>
-</div>
+</section>
 {% endblock %}

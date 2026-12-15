@@ -1,9 +1,21 @@
-from django.views.generic import DetailView, TemplateView
+from django.db.models import Count
+from django.views.generic import DetailView
 from django.http import QueryDict
 from apps.core.utils import absolute_image_url
 from django_filters.views import FilterView
-from .models import Vehicle, Brand
+from .models import Brand, FinancingTerms, Vehicle
 from .filters import VehicleFilter
+
+def with_price_ars(queryset):
+    """Agrega el precio en pesos (los autos en dólares se pasan con el dólar de referencia)."""
+    from django.db.models import Case, DecimalField, F, Value, When
+    rate = FinancingTerms.load().usd_rate or 1
+    return queryset.annotate(price_ars=Case(
+        When(currency='USD', then=F('price') * Value(rate)),
+        default=F('price'),
+        output_field=DecimalField(max_digits=20, decimal_places=2),
+    ))
+
 
 class VehicleListView(FilterView):
     model = Vehicle
@@ -21,9 +33,10 @@ class VehicleListView(FilterView):
         )
         # Ordenamiento opcional
         order = self.request.GET.get('order', '-created_at')
+        queryset = with_price_ars(queryset)
         valid_orders = {
-            'price_asc': 'price',
-            'price_desc': '-price',
+            'price_asc': 'price_ars',
+            'price_desc': '-price_ars',
             'year_desc': '-year',
             'km_asc': 'mileage',
             '-created_at': '-created_at',
@@ -37,7 +50,48 @@ class VehicleListView(FilterView):
         context['current_order'] = self.request.GET.get('order', '-created_at')
         context['total_results'] = self.filterset.qs.count() if hasattr(self, 'filterset') else 0
         context['active_filters'] = self._active_filters()
+        context['body_tabs'] = self._body_tabs()
+        context['condition_tabs'] = self._condition_tabs()
+        context['advanced_filter_count'] = sum(
+            1 for key in ['search', 'brand', 'min_year', 'max_year', 'fuel_type', 'transmission', 'max_price']
+            if self.request.GET.get(key, '').strip()
+        )
         return context
+
+    def _url_with(self, key, value):
+        """URL del catálogo con un parámetro cambiado (o quitado) y sin página."""
+        params = self.request.GET.copy()
+        params.pop('page', None)
+        params.pop(key, None)
+        if value:
+            params[key] = value
+        query = params.urlencode()
+        return '?' + query if query else self.request.path
+
+    def _counts_without(self, key, field):
+        """Cuenta unidades por `field` aplicando todos los filtros menos `key`."""
+        data = self.request.GET.copy()
+        data.pop(key, None)
+        qs = VehicleFilter(data, queryset=self.get_queryset()).qs.order_by()
+        return {row[field]: row['n'] for row in qs.values(field).annotate(n=Count('id'))}
+
+    def _body_tabs(self):
+        """Accesos rápidos por carrocería, solo los tipos que hay en stock."""
+        counts = self._counts_without('body_type', 'body_type')
+        current = self.request.GET.get('body_type', '')
+        tabs = [{'label': 'Todos', 'value': '', 'count': sum(counts.values()),
+                 'url': self._url_with('body_type', None), 'active': not current}]
+        for value, label in Vehicle.BodyType.choices:
+            if counts.get(value) or current == value:
+                tabs.append({'label': label, 'value': value, 'count': counts.get(value, 0),
+                             'url': self._url_with('body_type', value), 'active': current == value})
+        return tabs
+
+    def _condition_tabs(self):
+        current = self.request.GET.get('condition', '')
+        options = [('', 'Todos'), ('USADO', 'Usados'), ('0KM', '0 km')]
+        return [{'label': label, 'url': self._url_with('condition', value), 'active': current == value}
+                for value, label in options]
 
     def _active_filters(self):
         """Chips de filtros activos, cada uno con la URL que lo quita."""
@@ -92,6 +146,24 @@ class VehicleDetailView(DetailView):
     def get_queryset(self):
         return Vehicle.objects.select_related('brand').prefetch_related('images')
 
+    def get(self, request, *args, **kwargs):
+        response = super().get(request, *args, **kwargs)
+        self._count_visit(request, response)
+        return response
+
+    def _count_visit(self, request, response):
+        """Suma una visita: una por persona cada 6 horas, sin contar bots ni asesores."""
+        from django.db.models import F
+        from apps.inquiries.views import BOT_USER_AGENT_RE
+        vehicle = self.object
+        cookie = f'v{vehicle.pk}'
+        agent = request.META.get('HTTP_USER_AGENT', '')
+        if (not agent or BOT_USER_AGENT_RE.search(agent) or request.COOKIES.get(cookie)
+                or getattr(request.user, 'is_staff', False)):
+            return
+        Vehicle.objects.filter(pk=vehicle.pk).update(view_count=F('view_count') + 1)
+        response.set_cookie(cookie, '1', max_age=6 * 3600, httponly=True, samesite='Lax')
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         # Vehiculos similares (misma marca o misma carroceria, excluyendo el actual)
@@ -104,62 +176,4 @@ class VehicleDetailView(DetailView):
             .select_related('brand')
             .prefetch_related('images')[:4]
         )
-        return context
-
-
-class VehicleCompareView(TemplateView):
-    """Compara hasta 3 unidades lado a lado (?ids=1,2,3)."""
-    template_name = 'vehicles/compare.html'
-    MAX = 3
-
-    def get_ids(self):
-        ids = []
-        for part in self.request.GET.get('ids', '').split(','):
-            part = part.strip()
-            if part.isdigit() and int(part) not in ids:
-                ids.append(int(part))
-        return ids[:self.MAX]
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        ids = self.get_ids()
-        found = {
-            v.pk: v for v in Vehicle.objects.filter(pk__in=ids)
-            .select_related('brand').prefetch_related('images')
-        }
-        vehicles = [found[i] for i in ids if i in found]
-
-        def best(values, pick):
-            # Solo se marca si hay diferencias entre las unidades
-            if len(vehicles) < 2 or len(set(values)) < 2:
-                return None
-            return pick(values)
-
-        best_price = best([v.price for v in vehicles], min)
-        best_km = best([v.mileage for v in vehicles], min)
-        best_year = best([v.year for v in vehicles], max)
-        rows = [
-            ('Precio contado', [(f'$ {v.formatted_price}', v.price == best_price) for v in vehicles]),
-            ('Anticipo desde', [(f'$ {v.formatted_min_down_payment}', False) for v in vehicles]),
-            ('Año', [(v.year, v.year == best_year) for v in vehicles]),
-            ('Kilometraje', [(f'{v.formatted_km} km', v.mileage == best_km) for v in vehicles]),
-            ('Motor', [(v.engine or '—', False) for v in vehicles]),
-            ('Caja', [(v.get_transmission_display(), False) for v in vehicles]),
-            ('Combustible', [(v.get_fuel_type_display(), False) for v in vehicles]),
-            ('Tracción', [(v.get_traction_display() or '—', False) for v in vehicles]),
-            ('Carrocería', [(v.get_body_type_display(), False) for v in vehicles]),
-            ('Puertas', [(v.doors, False) for v in vehicles]),
-            ('Color', [(v.color or '—', False) for v in vehicles]),
-            ('Condición', [(v.get_condition_display(), False) for v in vehicles]),
-        ]
-        context.update({
-            'vehicles': vehicles,
-            'rows': rows,
-            'equipment': any(v.safety_list or v.comfort_list for v in vehicles),
-            'remove_urls': [
-                '?ids=' + ','.join(str(o.pk) for o in vehicles if o.pk != v.pk) for v in vehicles
-            ],
-            'compare_ids': ','.join(str(v.pk) for v in vehicles),
-        })
-        context['columns'] = list(zip(vehicles, context['remove_urls']))
         return context

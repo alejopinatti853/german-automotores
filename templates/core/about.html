@@ -1,81 +1,53 @@
 {% extends 'base.html' %}
 
 {% block title %}La agencia | {{ DEALERSHIP_NAME }}{% endblock %}
-{% block meta_description %}{{ DEALERSHIP_NAME }}: autos usados y 0 km en {{ DEALERSHIP_CITY }}. Cómo comprar, entregar tu usado y financiar.{% endblock %}
+{% block meta_description %}{{ DEALERSHIP_NAME }}: autos usados y 0 km en {{ DEALERSHIP_CITY }}. Cómo comprar y entregar tu usado{% if financing.enabled %} y financiar{% endif %}.{% endblock %}
 
 {% block content %}
-<div class="detail-crumbs">
-    <div class="container">
-        <nav aria-label="breadcrumb">
-            <ol class="breadcrumb mb-0">
-                <li class="breadcrumb-item"><a href="{% url 'core:home' %}">Inicio</a></li>
-                <li class="breadcrumb-item active" aria-current="page">La agencia</li>
-            </ol>
-        </nav>
-    </div>
-</div>
-
-<div class="container about-page">
-    <div class="row g-4 g-lg-5 align-items-start">
-        <div class="col-lg-6">
-            <span class="home-kicker">{{ DEALERSHIP_CITY }}</span>
-            <h1 class="section-title about-title">{{ DEALERSHIP_NAME }}</h1>
-            <p class="about-lead">
-                Compra y venta de autos usados y 0 km. Todo el stock está publicado con fotos, ficha técnica y precio,
-                y cada unidad se consulta directo por WhatsApp.
-            </p>
+<section class="section">
+    <div class="wrap split">
+        <div class="reveal">
+            <span class="eyebrow">{{ DEALERSHIP_CITY }}</span>
+            <h1 class="page-title">{{ DEALERSHIP_NAME }}</h1>
+            <p class="lead">Compra y venta de autos usados y 0 km. Todo el stock está publicado con fotos, ficha técnica y precio, y cada unidad se consulta directo por WhatsApp.</p>
 
             {% if DEMO_MODE %}
             <div class="demo-slot">
                 <strong>Espacio para la historia de la agencia</strong>
-                <span>Año de apertura, quiénes atienden, fotos del salón y del equipo. Se completa con información de la concesionaria.</span>
+                Año de apertura, quiénes atienden, fotos del salón y del equipo. Se completa con información de la concesionaria.
             </div>
             {% endif %}
 
-            <dl class="about-stats tnum">
+            <dl class="stats tnum">
                 <div><dt>Unidades en stock</dt><dd>{{ total_stock }}</dd></div>
                 <div><dt>Marcas</dt><dd>{{ brand_count }}</dd></div>
-                <div><dt>Tipos de carrocería</dt><dd>{{ body_count }}</dd></div>
+                <div><dt>Tipos de auto</dt><dd>{{ body_count }}</dd></div>
             </dl>
-            <a href="{% url 'vehicles:catalog' %}" class="btn btn-primary px-4 py-2">Ver autos en stock</a>
+            <a href="{% url 'vehicles:catalog' %}" class="btn btn-dark">Ver autos en stock</a>
         </div>
 
-        <div class="col-lg-6">
-            {% if photo_vehicle %}
-            <figure class="about-photo">
-                <img src="{{ photo_vehicle.cover_image.best_url }}" alt="{{ photo_vehicle.title }}">
-                <figcaption>{{ photo_vehicle.brand.name }} {{ photo_vehicle.model_name }} {{ photo_vehicle.year }} · en stock</figcaption>
-            </figure>
-            {% endif %}
-        </div>
+        {% if photo_vehicle %}
+        <figure class="reveal" style="margin:0; --d:.1s">
+            <div class="photo"><img src="{{ photo_vehicle.cover_image.best_url }}" alt="{{ photo_vehicle.title }}"></div>
+            <figcaption class="photo-caption">{{ photo_vehicle.brand.name }} {{ photo_vehicle.model_name }} {{ photo_vehicle.year }} · en stock</figcaption>
+        </figure>
+        {% endif %}
     </div>
+</section>
 
-    <section class="about-steps-section">
-        <div class="section-head">
-            <h2 class="section-title">Cómo comprar</h2>
-        </div>
-        <ol class="about-steps">
-            <li>
-                <span class="step-num">01</span>
-                <strong>Elegí la unidad</strong>
-                <span>Filtrá por marca, año, caja o carrocería y compará hasta 3 autos lado a lado.</span>
-            </li>
-            <li>
-                <span class="step-num">02</span>
-                <strong>Cotizá tu usado</strong>
-                <span>Mandá modelo, año y kilómetros por WhatsApp y te pasamos una tasación para entregarlo en parte de pago.</span>
-            </li>
-            <li>
-                <span class="step-num">03</span>
-                <strong>Armá la financiación</strong>
-                <span>En la ficha de cada auto simulás anticipo y cuotas, y mandás la simulación con un toque.</span>
-            </li>
-            <li>
-                <span class="step-num">04</span>
-                <strong>Vení a verlo</strong>
-                <span>Coordinamos la visita y la prueba de manejo{% if DEALERSHIP_ADDRESS %} en {{ DEALERSHIP_ADDRESS }}{% endif %}.</span>
-            </li>
+<section class="section" style="padding-top:0">
+    <div class="wrap">
+        <div class="section-head"><h2 class="section-title">Cómo comprar</h2></div>
+        <ol class="steps">
+            <li class="reveal"><strong>Elegí la unidad</strong><span>Filtrá por tipo, marca, año o precio y mirá fotos y ficha de cada auto.</span></li>
+            <li class="reveal" style="--d:.07s"><strong>Cotizá tu usado</strong><span>Mandá modelo, año y kilómetros por WhatsApp y te pasamos la tasación para entregarlo en parte de pago.</span></li>
+            {% if financing.enabled %}
+            <li class="reveal" style="--d:.14s"><strong>Armá la financiación</strong><span class="tnum">Anticipo desde el {{ financing.min_down_pct }}% y el saldo hasta en {{ financing.max_installments }} cuotas fijas.</span></li>
+            {% else %}
+            <li class="reveal" style="--d:.14s"><strong>Reservá la unidad</strong><span>Con una seña la apartamos a tu nombre mientras coordinamos el pago y la transferencia.</span></li>
+            {% endif %}
+            <li class="reveal" style="--d:.21s"><strong>Vení a verlo</strong><span>Coordinamos la visita y la prueba de manejo{% if DEALERSHIP_ADDRESS %} en {{ DEALERSHIP_ADDRESS }}{% endif %}.</span></li>
         </ol>
-    </section>
-</div>
+    </div>
+</section>
 {% endblock %}

@@ -82,10 +82,13 @@
         hint.className = 'ga-money-hint';
         input.insertAdjacentElement('afterend', hint);
         const isPrice = input.name === 'price';
+        const currency = document.getElementById('id_currency');
+        const symbol = () => (currency && currency.value === 'USD' ? 'US$ ' : '$ ');
         const update = () => {
-            hint.textContent = input.value ? `${isPrice ? '$ ' : ''}${fmtMoney(input.value)}${isPrice ? '' : ' km'}` : '';
+            hint.textContent = input.value ? `${isPrice ? symbol() : ''}${fmtMoney(input.value)}${isPrice ? '' : ' km'}` : '';
         };
         input.addEventListener('input', update);
+        if (isPrice && currency) currency.addEventListener('change', update);
         if (input.value) input.value = String(Math.round(Number(input.value)));
         update();
     }

@@ -1,0 +1,181 @@
+{% extends "admin/base_site.html" %}
+{% load admin_urls %}
+{# Imagen 1080×1920 para historias de Instagram / estados de WhatsApp. Se dibuja en el navegador y se descarga. #}
+
+{% block breadcrumbs %}
+<div class="ga-back"><a href="{% url 'admin:vehicles_vehicle_change' vehicle.pk %}">← Volver al auto</a></div>
+{% endblock %}
+
+{% block content %}
+<div class="ga-story">
+    <div class="ga-story-preview">
+        <canvas id="storyCanvas" width="1080" height="1920" aria-label="Vista previa de la imagen"></canvas>
+    </div>
+
+    <div class="ga-story-side">
+        <p class="ga-muted">Lista para historias de Instagram y estados de WhatsApp. Elegí la foto y descargala.</p>
+
+        {% if photos %}
+        <h2 class="ga-story-label">Foto</h2>
+        <div class="ga-story-photos" role="radiogroup" aria-label="Foto">
+            {% for img in photos %}
+            <button type="button" class="ga-story-photo{% if forloop.first %} is-active{% endif %}" role="radio"
+                    aria-checked="{% if forloop.first %}true{% else %}false{% endif %}"
+                    data-src="{% url 'admin:vehicles_vehicle_story_photo' vehicle.pk img.pk %}">
+                <img src="{{ img.best_url }}" alt="Foto {{ forloop.counter }}" loading="lazy">
+            </button>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="ga-story-warn">Este auto no tiene fotos. Cargá al menos una para armar la imagen.</p>
+        {% endif %}
+
+        <label class="ga-story-check"><input type="checkbox" id="storyPrice" checked> Mostrar el precio</label>
+
+        <button type="button" class="ga-btn ga-btn-primary" id="storyDownload" {% if not photos %}disabled{% endif %}>Descargar imagen</button>
+        <p class="ga-muted ga-story-tip">En el celular: abrí la imagen descargada y compartila desde la galería.</p>
+    </div>
+</div>
+
+{{ story_data|json_script:"storyData" }}
+<script>
+(() => {
+    const data = JSON.parse(document.getElementById('storyData').textContent);
+    const canvas = document.getElementById('storyCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const RED = '#C1121F', NAVY = '#1B2A4E', INK = '#111827';
+    const priceBox = document.getElementById('storyPrice');
+    let photo = null;
+
+    const font = (weight, size, family) => `${weight} ${size}px ${family === 'display' ? '"Space Grotesk"' : '"DM Sans"'}, sans-serif`;
+
+    // La foto llena el espacio sin deformarse (recorte centrado)
+    function cover(img, x, y, w, h) {
+        const r = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+        const sw = w / r, sh = h / r;
+        ctx.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, x, y, w, h);
+    }
+
+    // Achica la letra hasta que el texto entre en el ancho
+    function fit(text, weight, size, family, maxW) {
+        let s = size;
+        do { ctx.font = font(weight, s, family); s -= 4; } while (ctx.measureText(text).width > maxW && s > 40);
+    }
+
+    function draw() {
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, W, H);
+
+        // Logo
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillStyle = RED;
+        ctx.font = font(700, 40, 'display');
+        ctx.letterSpacing = '6px';
+        ctx.fillText('GERMAN', 80, 132);
+        ctx.fillStyle = NAVY;
+        ctx.font = font(700, 58, 'display');
+        ctx.letterSpacing = '2px';
+        ctx.fillText('AUTOMOTORES', 80, 192);
+        ctx.letterSpacing = '0px';
+
+        // Foto
+        const py = 260, ph = 1080;
+        if (photo) cover(photo, 0, py, W, ph);
+        else { ctx.fillStyle = '#F4F4F5'; ctx.fillRect(0, py, W, ph); }
+
+        // Etiqueta de condición sobre la foto
+        if (data.condition) {
+            ctx.font = font(600, 34, 'text');
+            const tw = ctx.measureText(data.condition.toUpperCase()).width;
+            ctx.fillStyle = INK;
+            ctx.fillRect(80, py + 40, tw + 48, 68);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillText(data.condition.toUpperCase(), 104, py + 87);
+        }
+
+        // Textos
+        let y = py + ph + 96;
+        ctx.fillStyle = '#71717A';
+        ctx.font = font(500, 38, 'text');
+        ctx.fillText(data.meta, 80, y);
+
+        y += 92;
+        ctx.fillStyle = INK;
+        fit(data.name, 700, 88, 'display', W - 160);
+        ctx.fillText(data.name, 80, y);
+
+        if (priceBox.checked) {
+            y += 112;
+            ctx.fillStyle = RED;
+            fit(data.price, 700, 96, 'display', W - 160);
+            ctx.fillText(data.price, 80, y);
+        }
+
+        // Datos clave separados por líneas finas
+        y += 92;
+        ctx.font = font(500, 36, 'text');
+        let x = 80;
+        data.specs.forEach((s, i) => {
+            if (i) {
+                ctx.fillStyle = '#D4D4D8';
+                ctx.fillRect(x, y - 32, 2, 42);
+                x += 32;
+            }
+            ctx.fillStyle = INK;
+            ctx.fillText(s, x, y);
+            x += ctx.measureText(s).width + 32;
+        });
+
+        // Pie: WhatsApp y dirección
+        ctx.fillStyle = NAVY;
+        ctx.fillRect(0, H - 170, W, 170);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = font(700, 44, 'display');
+        const wa = '+' + data.whatsapp.replace(/^(\d{2})(\d)(\d{3})(\d{3})(\d+)$/, '$1 $2 $3 $4-$5');
+        ctx.fillText('WhatsApp ' + wa, 80, H - 98);
+        ctx.fillStyle = '#C7CCDA';
+        ctx.font = font(400, 32, 'text');
+        ctx.fillText(data.address, 80, H - 50);
+        ctx.fillStyle = RED;
+        ctx.fillRect(0, H - 178, W, 8);
+    }
+
+    function load(src) {
+        const img = new Image();
+        img.onload = () => { photo = img; draw(); };
+        img.onerror = () => { photo = null; draw(); };
+        img.src = src;
+    }
+
+    document.querySelectorAll('.ga-story-photo').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.ga-story-photo').forEach((b) => {
+                b.classList.toggle('is-active', b === btn);
+                b.setAttribute('aria-checked', b === btn ? 'true' : 'false');
+            });
+            load(btn.dataset.src);
+        });
+    });
+    priceBox.addEventListener('change', draw);
+
+    document.getElementById('storyDownload').addEventListener('click', () => {
+        canvas.toBlob((blob) => {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = data.filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        }, 'image/png');
+    });
+
+    // Esperar las fuentes del panel antes de dibujar
+    const first = document.querySelector('.ga-story-photo');
+    (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+        if (first) load(first.dataset.src); else draw();
+    });
+})();
+</script>
+{% endblock %}

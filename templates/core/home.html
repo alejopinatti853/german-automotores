@@ -1,243 +1,128 @@
 {% extends 'base.html' %}
-{% load static %}
-
-{% block title %}{{ DEALERSHIP_NAME }} | Autos usados en Río Cuarto{% endblock %}
 
 {% block content %}
 
-<!-- HERO: foto protagonista + buscador -->
-<section class="home-hero">
-    <div class="container">
-        <div class="hero-grid">
+<!-- Portada: título, buscador, accesos por tipo y foto protagonista -->
+<section class="hero">
+    <div class="wrap hero-grid">
+        <div>
+            <h1 class="hero-title">Usados y 0&nbsp;km<br>en <em>Río Cuarto</em>.</h1>
+            <p class="hero-lead">{{ total_stock }} unidad{{ total_stock|pluralize:"es" }} en stock con precio{% if financing.enabled %} contado y anticipo{% endif %}. Tomamos tu usado{% if financing.enabled %} y financiamos en cuotas fijas{% endif %}.</p>
 
-            <div class="hero-head">
-                <p class="home-kicker tnum">
-                    {{ DEALERSHIP_CITY }} <span class="kicker-sep"></span> {{ total_stock }} unidad{{ total_stock|pluralize:"es" }} en salón
-                </p>
-                <h1 class="hero-title mb-3">Usados y 0 km,<br>en <span class="text-primary">Río Cuarto</span>.</h1>
-                <ul class="hero-facts">
-                    <li>Tomamos tu usado</li>
-                    <li>Financiación en cuotas fijas</li>
-                    <li>Consultas por WhatsApp</li>
-                </ul>
-            </div>
+            <form class="search-bar" action="{% url 'vehicles:catalog' %}" method="get" role="search">
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <label for="hero-q" class="visually-hidden">Marca o modelo</label>
+                <input id="hero-q" type="search" name="search" placeholder="Buscá marca o modelo" autocomplete="off">
+                <label for="hero-brand" class="visually-hidden">Marca</label>
+                <select id="hero-brand" name="brand">
+                    <option value="">Todas las marcas</option>
+                    {% for brand in brands %}<option value="{{ brand.id }}">{{ brand.name }}</option>{% endfor %}
+                </select>
+                <button type="submit" class="btn btn-primary">Buscar</button>
+            </form>
 
-            <!-- Buscador -->
-            <div class="hero-search-col">
-                <div class="hero-search-box">
-                    <h2 class="search-box-title">Buscá tu próximo auto</h2>
-                    <form action="{% url 'vehicles:catalog' %}" method="get">
-                        <div class="segmented mb-3" role="radiogroup" aria-label="Condición">
-                            <input type="radio" class="btn-check" name="condition" id="cond-all" value="" checked>
-                            <label for="cond-all">Todos</label>
-                            <input type="radio" class="btn-check" name="condition" id="cond-used" value="USADO">
-                            <label for="cond-used">Usados</label>
-                            <input type="radio" class="btn-check" name="condition" id="cond-new" value="0KM">
-                            <label for="cond-new">0 km</label>
-                        </div>
-
-                        <div class="row g-2">
-                            <div class="col-6">
-                                <label class="filter-group-label" for="hero-brand">Marca</label>
-                                <select id="hero-brand" name="brand" class="form-select form-select-corporate">
-                                    <option value="">Todas</option>
-                                    {% for brand in brands %}
-                                    <option value="{{ brand.id }}">{{ brand.name }}</option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                            <div class="col-6">
-                                <label class="filter-group-label" for="hero-model">Modelo</label>
-                                <input id="hero-model" type="text" name="search" class="form-control form-control-corporate" placeholder="Hilux, 208, Cronos…">
-                            </div>
-                            <div class="col-6">
-                                <label class="filter-group-label" for="hero-year">Año desde</label>
-                                <select id="hero-year" name="min_year" class="form-select form-select-corporate tnum">
-                                    <option value="">Cualquiera</option>
-                                    {% for y in year_options %}
-                                    <option value="{{ y }}">{{ y }}</option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                            <div class="col-6">
-                                <label class="filter-group-label" for="hero-body">Tipo</label>
-                                <select id="hero-body" name="body_type" class="form-select form-select-corporate">
-                                    <option value="">Todos</option>
-                                    {% for value, label in body_types %}
-                                    <option value="{{ value }}">{{ label }}</option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                        </div>
-
-                        <button type="submit" class="btn btn-primary w-100 py-3 mt-3 d-flex align-items-center justify-content-center gap-2">
-                            <i class="bi bi-search"></i> Ver unidades
-                        </button>
-                    </form>
-                </div>
-            </div>
-
-            <!-- Foto protagonista -->
-            <div class="hero-photo-col">
-                {% if hero_vehicle %}
-                <a href="{{ hero_vehicle.get_absolute_url }}" class="hero-photo">
-                    <img src="{{ hero_vehicle.cover_image.best_url }}" alt="{{ hero_vehicle.title }}" fetchpriority="high">
-                    <div class="hero-photo-caption">
-                        <div>
-                            <span class="caption-label">En salón</span>
-                            <strong>{{ hero_vehicle.title }}</strong>
-                            <span class="caption-meta tnum">{{ hero_vehicle.year }} · {{ hero_vehicle.formatted_km }} km · {{ hero_vehicle.get_transmission_display }}</span>
-                        </div>
-                        <div class="caption-price tnum">{{ DEALERSHIP_CURRENCY_SYMBOL }} {{ hero_vehicle.formatted_price }}<i class="bi bi-arrow-right"></i></div>
-                    </div>
-                </a>
-                {% endif %}
-            </div>
-
+            {% if body_shortcuts %}
+            <nav class="chips hero-chips" aria-label="Buscar por tipo">
+                {% for item in body_shortcuts %}
+                <a href="{{ item.url }}" class="chip">{{ item.label }} <small class="tnum">{{ item.count }}</small></a>
+                {% endfor %}
+                <a href="{% url 'vehicles:catalog' %}?condition=0KM" class="chip">0 km</a>
+            </nav>
+            {% endif %}
         </div>
+
+        {% if hero_vehicle %}
+        <a href="{{ hero_vehicle.get_absolute_url }}" class="hero-photo">
+            <img src="{{ hero_vehicle.cover_image.best_url }}" alt="{{ hero_vehicle.title }}" fetchpriority="high">
+            <span class="hero-tag">
+                <span>
+                    <strong>{{ hero_vehicle.brand.name }} {{ hero_vehicle.model_name }}</strong>
+                    <span class="tnum">{{ hero_vehicle.year }} · {{ hero_vehicle.formatted_km }} km · {{ hero_vehicle.get_transmission_display }}</span>
+                </span>
+                <span class="price tnum">{{ hero_vehicle.price_symbol }} {{ hero_vehicle.formatted_price }}</span>
+            </span>
+        </a>
+        {% endif %}
     </div>
 </section>
 
-<!-- DESTACADOS: grilla compacta -->
-<section class="home-section">
-    <div class="container">
+<!-- Stock -->
+<section class="section" style="padding-top: 0;">
+    <div class="wrap">
         <div class="section-head">
-            <h2 class="section-title">Destacados del salón</h2>
-            <a href="{% url 'vehicles:catalog' %}" class="section-link tnum">Ver las {{ total_stock }} unidades <i class="bi bi-arrow-right"></i></a>
+            <h2 class="section-title">En stock ahora</h2>
+            <a href="{% url 'vehicles:catalog' %}" class="link-arrow tnum">Ver los {{ total_stock }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
         </div>
-
-        <div class="row g-3 snap-row-mobile">
-            {% for vehicle in featured_grid %}
-            <div class="col-xl-3 col-lg-4 col-md-6">
-                {% include "vehicles/_vehicle_card.html" %}
-            </div>
-            {% empty %}
-            <div class="col-12 py-4 text-muted">
-                No hay unidades destacadas en este momento. <a href="{% url 'vehicles:catalog' %}">Ver todo el stock</a>.
-            </div>
-            {% endfor %}
+        {% if home_vehicles %}
+        <div class="grid-cars">
+            {% for vehicle in home_vehicles %}{% include "vehicles/_vehicle_card.html" %}{% endfor %}
         </div>
+        {% else %}
+        <p>Estamos cargando las unidades. <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}" class="link-arrow">Consultanos por WhatsApp</a></p>
+        {% endif %}
     </div>
 </section>
 
-<!-- TOMAMOS TU USADO: franja oscura -->
-<section class="tradein-bar">
-    <div class="container">
-        <div class="row g-4 align-items-center">
-            <div class="col-lg-4">
-                <span class="tradein-kicker">Parte de pago</span>
-                <h2 class="tradein-title">Tomamos tu usado</h2>
-                <p class="tradein-text mb-0">Mandanos los datos y te pasamos la cotización por WhatsApp. Si te sirve, lo dejás como parte de pago o te lo compramos.</p>
-            </div>
-            <div class="col-lg-8">
-                <form class="tradein-form" id="tradeinForm" data-whatsapp="{{ DEALERSHIP_WHATSAPP }}">
-                    <div class="row g-2 align-items-end">
-                        <div class="col-md-4">
-                            <label class="tradein-label" for="ti-model">Marca y modelo</label>
-                            <input id="ti-model" name="modelo" type="text" class="form-control tradein-input" placeholder="Ej: VW Gol Trend 1.6" required>
-                        </div>
-                        <div class="col-md-2 col-6">
-                            <label class="tradein-label" for="ti-year">Año</label>
-                            <input id="ti-year" name="anio" type="number" min="1980" max="2030" class="form-control tradein-input tnum" placeholder="2017" required>
-                        </div>
-                        <div class="col-md-3 col-6">
-                            <label class="tradein-label" for="ti-km">Kilómetros</label>
-                            <input id="ti-km" name="km" type="number" min="0" step="1000" class="form-control tradein-input tnum" placeholder="85000" required>
-                        </div>
-                        <div class="col-md-3">
-                            <button type="submit" class="btn btn-primary w-100 py-2 d-flex align-items-center justify-content-center gap-2">
-                                <i class="bi bi-whatsapp"></i> Cotizar
-                            </button>
-                        </div>
-                    </div>
-                </form>
-            </div>
+<!-- Tomamos tu usado -->
+<section class="section band-dark">
+    <div class="wrap tradein">
+        <div class="reveal">
+            <span class="eyebrow" style="color:#A1A1AA">Parte de pago</span>
+            <h2 class="section-title">Tomamos tu usado</h2>
+            <p>Mandanos modelo, año y kilómetros y te pasamos la cotización por WhatsApp. Lo dejás como parte de pago o te lo compramos.</p>
         </div>
+        <form class="tradein-form reveal" data-tradein="{{ DEALERSHIP_WHATSAPP }}" data-name="{{ DEALERSHIP_NAME }}" style="--d:.08s">
+            <div class="field">
+                <label class="label" for="ti-model">Marca y modelo</label>
+                <input id="ti-model" name="modelo" type="text" class="input" placeholder="VW Gol Trend 1.6" required>
+            </div>
+            <div class="field">
+                <label class="label" for="ti-year">Año</label>
+                <input id="ti-year" name="anio" type="number" min="1980" max="2030" class="input tnum" placeholder="2017" required>
+            </div>
+            <div class="field">
+                <label class="label" for="ti-km">Kilómetros</label>
+                <input id="ti-km" name="km" type="number" min="0" step="1000" class="input tnum" placeholder="85000" required>
+            </div>
+            <button type="submit" class="btn btn-primary"><i class="bi bi-whatsapp" aria-hidden="true"></i> Pedir cotización</button>
+        </form>
     </div>
 </section>
 
-<!-- FINANCIACION: sección asimétrica -->
-<section class="home-section finance-section">
-    <div class="container">
-        <div class="row g-5 align-items-start">
-            <div class="col-lg-5">
-                <span class="home-kicker">Financiación</span>
-                <h2 class="finance-title">Anticipo y saldo en cuotas fijas</h2>
-                <p class="text-slate-600 mb-4">Financiación prendaria en pesos. Calculamos la cuota con vos en el salón o por WhatsApp, según la unidad y el anticipo que tengas.</p>
-                <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}?text={{ 'Hola Germán Automotores, quiero consultar por financiación'|urlencode }}" target="_blank" rel="noopener" class="btn btn-outline-dark px-4 py-2">
-                    Consultar condiciones
-                </a>
-            </div>
-            <div class="col-lg-7">
-                <ol class="finance-steps">
-                    <li>
-                        <span class="step-num">01</span>
-                        <div>
-                            <strong>Elegís la unidad</strong>
-                            <span>Del stock del salón o de la web.</span>
-                        </div>
-                    </li>
-                    <li>
-                        <span class="step-num">02</span>
-                        <div>
-                            <strong>Entregás el anticipo</strong>
-                            <span class="tnum">Desde el {{ financing.min_down_pct }}% del valor. Puede ser en efectivo o con tu usado.</span>
-                        </div>
-                    </li>
-                    <li>
-                        <span class="step-num">03</span>
-                        <div>
-                            <strong>Financiás el saldo</strong>
-                            <span class="tnum">Hasta {{ financing.max_installments }} cuotas fijas en pesos.</span>
-                        </div>
-                    </li>
-                </ol>
-                <p class="finance-note">{% if DEMO_MODE %}Valores de ejemplo: se ajustan a las condiciones de la agencia. {% endif %}Sujeto a aprobación crediticia.</p>
-            </div>
+{% if recently_sold %}
+<!-- Vendidos recientemente: prueba de que la agencia vende -->
+<section class="section section-sold">
+    <div class="wrap">
+        <div class="section-head reveal">
+            <h2 class="section-title">Vendidos recientemente</h2>
+            <span class="section-note">Entran y salen rápido: si te gusta uno, consultá.</span>
+        </div>
+        <div class="grid-cars grid-sold">
+            {% for vehicle in recently_sold %}{% include 'vehicles/_vehicle_card.html' %}{% endfor %}
         </div>
     </div>
 </section>
+{% endif %}
 
-<!-- ULTIMOS INGRESOS: lista densa -->
-<section class="home-section latest-section">
-    <div class="container">
-        <div class="section-head">
-            <h2 class="section-title">Últimos ingresos</h2>
-            <a href="{% url 'vehicles:catalog' %}?order=-created_at" class="section-link">Ver todos <i class="bi bi-arrow-right"></i></a>
+{% if financing.enabled %}
+<!-- Financiación -->
+<section class="section">
+    <div class="wrap finance">
+        <div class="reveal">
+            <span class="eyebrow">Financiación</span>
+            <p class="finance-figure tnum">{{ financing.max_installments }} cuotas<small>fijas en pesos, con anticipo desde el {{ financing.min_down_pct }}%</small></p>
         </div>
-        <div class="row g-0 latest-list">
-            {% for vehicle in latest_vehicles %}
-            <div class="col-lg-6">
-                <a href="{{ vehicle.get_absolute_url }}" class="latest-row">
-                    <div class="latest-thumb">
-                        {% if vehicle.cover_image %}
-                        <img src="{{ vehicle.cover_image.best_url }}" alt="{{ vehicle.title }}" loading="lazy">
-                        {% endif %}
-                    </div>
-                    <div class="latest-info">
-                        <span class="card-brand-label tnum">{{ vehicle.year }} · {{ vehicle.brand.name }}</span>
-                        <strong class="latest-title">{{ vehicle.title }}</strong>
-                        <span class="latest-meta tnum">{{ vehicle.formatted_km }} km · {{ vehicle.get_transmission_display }} · {{ vehicle.get_fuel_type_display }}</span>
-                    </div>
-                    <div class="latest-price tnum">{{ DEALERSHIP_CURRENCY_SYMBOL }} {{ vehicle.formatted_price }}</div>
-                </a>
-            </div>
-            {% endfor %}
+        <div class="reveal" style="--d:.08s">
+            <ul class="finance-list">
+                <li><span>Anticipo</span><strong class="tnum">Desde el {{ financing.min_down_pct }}% del valor</strong></li>
+                <li><span>Con tu usado</span><strong>Suma al anticipo</strong></li>
+                <li><span>Saldo</span><strong class="tnum">Hasta {{ financing.max_installments }} cuotas fijas</strong></li>
+            </ul>
+            <p class="finance-note">{% if DEMO_MODE %}Valores de ejemplo: se ajustan a las condiciones de la agencia. {% endif %}Sujeto a aprobación crediticia.</p>
+            <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}?text={% filter urlencode %}Hola {{ DEALERSHIP_NAME }}, quiero consultar por financiación.{% endfilter %}" target="_blank" rel="noopener" class="btn btn-dark">Consultar condiciones</a>
         </div>
     </div>
 </section>
+{% endif %}
 
-{% endblock %}
-
-{% block extra_js %}
-<script>
-// Franja "Tomamos tu usado": arma el mensaje y abre WhatsApp
-document.getElementById('tradeinForm')?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const f = e.target;
-    const km = Number(f.km.value).toLocaleString('es-AR');
-    const msg = `Hola Germán Automotores, quiero cotizar mi usado: ${f.modelo.value.trim()}, año ${f.anio.value}, ${km} km.`;
-    window.open(`https://wa.me/${f.dataset.whatsapp}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
-});
-</script>
 {% endblock %}

@@ -1,0 +1,18 @@
+{% extends "admin/change_form.html" %}
+{% load admin_urls %}
+{# Formulario: en lugar de la miga de pan, un "volver" simple; sin botón de historial. #}
+
+{% block breadcrumbs %}
+{% if opts.model_name != 'financingterms' and not is_popup %}
+<div class="ga-back"><a href="{% url opts|admin_urlname:'changelist' %}">← {{ opts.verbose_name_plural|capfirst }}</a></div>
+{% endif %}
+{% endblock %}
+
+{% block object-tools-items %}
+{% if change and not is_popup and opts.model_name == 'vehicle' %}
+<li><a href="{% url 'admin:vehicles_vehicle_story' original.pk %}" class="viewsitelink">Imagen para Instagram</a></li>
+{% endif %}
+{% if change and not is_popup and has_absolute_url %}
+<li><a href="{% url 'admin:view_on_site' content_type_id original.pk %}" class="viewsitelink" target="_blank" rel="noopener">Ver en la página ↗</a></li>
+{% endif %}
+{% endblock %}

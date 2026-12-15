@@ -1,5 +1,6 @@
 from django.contrib import admin, messages
 from django.utils.html import format_html
+from django.utils.timesince import timesince
 
 from .models import Inquiry, WhatsAppClick
 
@@ -19,11 +20,12 @@ class PendingFilter(admin.SimpleListFilter):
 
 @admin.register(Inquiry)
 class InquiryAdmin(admin.ModelAdmin):
-    list_display = ['state', 'full_name', 'phone', 'vehicle_link', 'short_message', 'created_at', 'reply_button']
-    list_display_links = ['full_name']
+    list_display = ['state', 'client', 'vehicle_link', 'short_message', 'when', 'reply_button']
+    list_display_links = ['client']
+    change_list_template = 'admin/ga_change_list.html'
     list_filter = [PendingFilter]
     search_fields = ['full_name', 'phone', 'email', 'message', 'vehicle__title']
-    search_help_text = 'Buscá por nombre, teléfono o auto.'
+    search_help_text = None
     ordering = ['is_contacted', '-created_at']
     list_per_page = 30
     actions = ['mark_contacted', 'mark_pending']
@@ -40,8 +42,21 @@ class InquiryAdmin(admin.ModelAdmin):
     def has_add_permission(self, request):
         return False  # las consultas llegan desde la página
 
+    def changeform_view(self, request, object_id=None, form_url='', extra_context=None):
+        context = {'show_save_and_add_another': False, **(extra_context or {})}
+        return super().changeform_view(request, object_id, form_url, context)
+
     def changelist_view(self, request, extra_context=None):
-        return super().changelist_view(request, {'title': 'Consultas', **(extra_context or {})})
+        base = Inquiry.objects.exclude(source='WHATSAPP_REDIRECT')
+        pending = base.filter(is_contacted=False).count()
+        total = base.count()
+        current = request.GET.get('is_contacted__exact', '')
+        tabs = [
+            {'label': 'Todas', 'url': '?', 'count': total, 'active': current == ''},
+            {'label': 'Sin responder', 'url': '?is_contacted__exact=0', 'count': pending, 'active': current == '0'},
+            {'label': 'Respondidas', 'url': '?is_contacted__exact=1', 'count': total - pending, 'active': current == '1'},
+        ]
+        return super().changelist_view(request, {'title': 'Consultas', 'status_tabs': tabs, **(extra_context or {})})
 
     def get_queryset(self, request):
         # Los clics viejos de WhatsApp guardados como consulta ya estan en las metricas
@@ -50,9 +65,19 @@ class InquiryAdmin(admin.ModelAdmin):
     def state(self, obj):
         if obj.is_contacted:
             return format_html('<span class="ga-pill ga-pill-done">Respondida</span>')
-        return format_html('<span class="ga-pill ga-pill-new">Sin responder</span>')
+        return format_html('<span class="ga-pill ga-pill-new">Nueva</span>')
     state.short_description = 'Estado'
     state.admin_order_field = 'is_contacted'
+
+    def client(self, obj):
+        return format_html('<span class="ga-car-name">{}</span><span class="ga-muted">{}</span>', obj.full_name, obj.phone)
+    client.short_description = 'Cliente'
+    client.admin_order_field = 'full_name'
+
+    def when(self, obj):
+        return format_html('<span class="ga-muted ga-nowrap">hace {}</span>', timesince(obj.created_at).split(',')[0])
+    when.short_description = 'Llegó'
+    when.admin_order_field = 'created_at'
 
     def vehicle_link(self, obj):
         if not obj.vehicle:
@@ -63,16 +88,16 @@ class InquiryAdmin(admin.ModelAdmin):
 
     def short_message(self, obj):
         text = obj.message or ''
-        return text if len(text) <= 70 else text[:70] + '…'
+        return text if len(text) <= 60 else text[:60] + '…'
     short_message.short_description = 'Mensaje'
 
     def reply_button(self, obj):
         url = obj.whatsapp_reply_url if obj else ''
         if not url:
             return format_html('<span class="ga-muted">Revisá el teléfono: no parece un celular válido.</span>')
-        return format_html('<a class="ga-btn ga-btn-small ga-btn-primary" href="{}" target="_blank" rel="noopener">'
-                           'Responder por WhatsApp</a>', url)
-    reply_button.short_description = 'Responder'
+        return format_html('<a class="ga-btn ga-btn-small ga-btn-wa" href="{}" target="_blank" rel="noopener">'
+                           'Responder</a>', url)
+    reply_button.short_description = ''
 
     @admin.action(description='Marcar como respondidas')
     def mark_contacted(self, request, queryset):

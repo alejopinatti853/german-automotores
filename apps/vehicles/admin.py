@@ -1,7 +1,11 @@
 from django import forms
 from django.contrib import admin, messages
-from django.db.models import Count, Max
-from django.shortcuts import redirect
+from django.db import models
+from django.db.models import Count, Max, Q
+from django.http import Http404, HttpResponse
+from django.shortcuts import get_object_or_404, redirect
+from django.template.response import TemplateResponse
+from django.urls import path
 from django.urls import reverse
 from django.utils.html import format_html
 
@@ -41,14 +45,14 @@ class VehicleAdminForm(forms.ModelForm):
             'model_name': 'Modelo',
             'version': 'Versión',
             'mileage': 'Kilómetros',
-            'price': 'Precio contado ($)',
+            'price': 'Precio contado',
             'is_featured': 'Mostrar en la portada',
             'short_description': 'Frase corta (opcional)',
             'description': 'Descripción (opcional)',
         }
         help_texts = {
             'version': 'Ej: 2.8 TDI SRV 4x4 AT',
-            'price': 'Sin puntos ni signos. Ej: 26500000',
+            'price': 'Sin puntos ni signos. Ej: 26500000 en pesos o 24500 en dólares.',
             'status': 'Reservado y Vendido se muestran con etiqueta. Vendido sale del catálogo.',
             'safety_equipment': 'Un ítem por renglón. Ej: 6 airbags',
             'comfort_equipment': 'Un ítem por renglón. Ej: Climatizador bizona',
@@ -63,6 +67,7 @@ class VehicleAdminForm(forms.ModelForm):
 
 
 class VehicleImageInline(admin.TabularInline):
+    """Fotos ya cargadas, en grilla. Las nuevas se suben con "Agregar fotos"."""
     model = VehicleImage
     extra = 0
     fields = ['preview', 'caption', 'is_cover', 'order']
@@ -70,6 +75,12 @@ class VehicleImageInline(admin.TabularInline):
     verbose_name = 'foto'
     verbose_name_plural = 'Fotos cargadas'
     classes = ['ga-photos-inline']
+    formfield_overrides = {
+        models.CharField: {'widget': forms.TextInput(attrs={'placeholder': 'Leyenda (opcional)'})},
+    }
+
+    def has_add_permission(self, request, obj=None):
+        return False  # se agregan desde "Agregar fotos", varias a la vez
 
     def preview(self, instance):
         if instance.pk and instance.best_url:
@@ -102,35 +113,51 @@ class BrandAdmin(admin.ModelAdmin):
 # Autos
 # ---------------------------------------------------------------------------
 
+class FichaFilter(admin.SimpleListFilter):
+    title = 'ficha'
+    parameter_name = 'ficha'
+
+    def lookups(self, request, model_admin):
+        return [('incompleta', 'Falta motor o tracción')]
+
+    def queryset(self, request, queryset):
+        if self.value() == 'incompleta':
+            return queryset.exclude(status='SOLD').filter(Q(engine='') | Q(traction=''))
+        return queryset
+
+
+STATUS_TABS = [('', 'Todos'), ('AVAILABLE', 'Disponibles'), ('RESERVED', 'Reservados'), ('SOLD', 'Vendidos')]
+
+
 @admin.register(Vehicle)
 class VehicleAdmin(admin.ModelAdmin):
     form = VehicleAdminForm
     inlines = [VehicleImageInline]
-    save_on_top = True
-    list_per_page = 25
-    list_display = ['thumbnail', 'vehicle_name', 'price_display', 'status', 'is_featured',
-                    'whatsapp_clicks_count', 'site_link']
+    list_per_page = 30
+    ordering = ['-created_at']  # los últimos cargados primero
+    list_display = ['thumbnail', 'vehicle_name', 'price_display', 'status', 'is_featured', 'visits', 'site_link']
     list_display_links = ['thumbnail', 'vehicle_name']
     list_editable = ['status', 'is_featured']
-    list_filter = ['status', 'condition', 'is_featured', 'brand']
+    list_filter = ['status', FichaFilter]  # se muestran como pestañas arriba, sin panel lateral
     search_fields = ['title', 'model_name', 'version', 'brand__name']
-    search_help_text = 'Buscá por marca, modelo o versión.'
+    search_help_text = None
     autocomplete_fields = ['brand']
-    actions = ['mark_available', 'mark_reserved', 'mark_sold', 'feature', 'unfeature']
+    actions = None  # el estado y la portada se cambian directo en la lista
+    change_list_template = 'admin/ga_change_list.html'
 
     fieldsets = (
         ('Datos principales', {
             'fields': (
                 ('brand', 'model_name', 'version'),
                 ('year', 'mileage'),
-                ('price', 'condition'),
+                ('price', 'currency'),
+                ('condition',),
                 ('status', 'is_featured'),
             ),
         }),
         ('Fotos', {
             'fields': ('new_photos',),
-            'description': 'Las fotos ya cargadas aparecen más abajo, donde podés elegir la portada, '
-                           'cambiar el orden o borrarlas.',
+            'classes': ('ga-photos-fieldset',),
         }),
         ('Ficha técnica', {
             'fields': (
@@ -142,7 +169,7 @@ class VehicleAdmin(admin.ModelAdmin):
         ('Equipamiento', {
             'fields': (('safety_equipment', 'comfort_equipment'),),
         }),
-        ('Textos de la publicación (opcional)', {
+        ('Textos (opcional)', {
             'fields': ('title', 'short_description', 'description'),
             'classes': ('collapse',),
         }),
@@ -152,7 +179,79 @@ class VehicleAdmin(admin.ModelAdmin):
         js = ('js/admin_vehicle.js',)
 
     def changelist_view(self, request, extra_context=None):
-        return super().changelist_view(request, {'title': 'Autos', **(extra_context or {})})
+        counts = dict(Vehicle.objects.values_list('status').annotate(n=Count('id')).order_by())
+        current = request.GET.get('status__exact', '')
+        tabs = [{
+            'label': label,
+            'url': f'?status__exact={value}' if value else '?',
+            'count': counts.get(value, 0) if value else sum(counts.values()),
+            'active': value == current,
+        } for value, label in STATUS_TABS]
+        return super().changelist_view(request, {'title': 'Autos', 'status_tabs': tabs, 'ga_add_label': '+ Cargar un auto', **(extra_context or {})})
+
+    def changeform_view(self, request, object_id=None, form_url='', extra_context=None):
+        context = {
+            'show_save_and_add_another': False,
+            'title': 'Editar auto' if object_id else 'Cargar un auto',
+            **(extra_context or {}),
+        }
+        return super().changeform_view(request, object_id, form_url, context)
+
+    # --- Imagen para Instagram ------------------------------------------------
+
+    def get_urls(self):
+        extra = [
+            path('<int:pk>/historia/', self.admin_site.admin_view(self.story_view), name='vehicles_vehicle_story'),
+            path('<int:pk>/historia/foto/<int:image_id>/', self.admin_site.admin_view(self.story_photo),
+                 name='vehicles_vehicle_story_photo'),
+        ]
+        return extra + super().get_urls()
+
+    def story_view(self, request, pk):
+        vehicle = get_object_or_404(Vehicle.objects.select_related('brand').prefetch_related('images'), pk=pk)
+        if not self.has_view_permission(request, vehicle):
+            raise Http404
+        from django.conf import settings
+        context = {
+            **self.admin_site.each_context(request),
+            'title': 'Imagen para Instagram',
+            'subtitle': vehicle.title,
+            'opts': self.model._meta,
+            'vehicle': vehicle,
+            'photos': list(vehicle.images.all()),
+            'story_data': {
+                'meta': f"{vehicle.year}{' · ' + vehicle.version if vehicle.version else ''}",
+                'name': f'{vehicle.brand.name} {vehicle.model_name}',
+                'price': f'{vehicle.price_symbol} {vehicle.formatted_price}',
+                'specs': [f'{vehicle.formatted_km} km', vehicle.get_transmission_display(), vehicle.get_fuel_type_display()],
+                'condition': vehicle.get_condition_display(),
+                'address': settings.DEALERSHIP_STREET + ' · Río Cuarto',
+                'whatsapp': settings.DEALERSHIP_WHATSAPP,
+                'filename': f'historia-{vehicle.slug}.png',
+            },
+        }
+        return TemplateResponse(request, 'admin/vehicles/vehicle/story.html', context)
+
+    def story_photo(self, request, pk, image_id):
+        """Entrega la foto desde este mismo sitio, para poder dibujarla y descargarla en el navegador."""
+        image = get_object_or_404(VehicleImage, pk=image_id, vehicle_id=pk)
+        data, content_type = b'', 'image/jpeg'
+        if image.image and image.image.name:
+            with image.image.open('rb') as f:
+                data = f.read()
+            if image.image.name.lower().endswith('.png'):
+                content_type = 'image/png'
+        elif image.external_url:
+            import urllib.request
+            req = urllib.request.Request(image.external_url, headers={'User-Agent': 'GermanAutomotores/1.0'})
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                data = resp.read(6 * 1024 * 1024)
+                content_type = resp.headers.get_content_type() or content_type
+        if not data or not content_type.startswith('image/'):
+            raise Http404
+        response = HttpResponse(data, content_type=content_type)
+        response['Cache-Control'] = 'private, max-age=3600'
+        return response
 
     def get_form(self, request, obj=None, **kwargs):
         form = super().get_form(request, obj, **kwargs)
@@ -166,8 +265,12 @@ class VehicleAdmin(admin.ModelAdmin):
 
     def get_queryset(self, request):
         return (super().get_queryset(request)
-                .select_related('brand').prefetch_related('images')
-                .annotate(_whatsapp_clicks=Count('whatsapp_clicks', distinct=True)))
+                .select_related('brand').prefetch_related('images'))
+
+    def save_model(self, request, obj, form, change):
+        if obj.status == 'SOLD':
+            obj.is_featured = False  # un vendido no queda en la portada
+        super().save_model(request, obj, form, change)
 
     def save_related(self, request, form, formsets, change):
         super().save_related(request, form, formsets, change)
@@ -195,52 +298,26 @@ class VehicleAdmin(admin.ModelAdmin):
     thumbnail.short_description = ''
 
     def vehicle_name(self, obj):
-        return format_html('<strong>{}</strong><br><span class="ga-muted">{} · {} km · {}</span>',
+        return format_html('<span class="ga-car-name">{}</span><span class="ga-muted">{} · {} km · {}</span>',
                            obj.title, obj.year, obj.formatted_km, obj.get_condition_display())
     vehicle_name.short_description = 'Auto'
     vehicle_name.admin_order_field = 'title'
 
     def price_display(self, obj):
-        return format_html('<span class="ga-nowrap">$ {}</span>', obj.formatted_price)
+        return format_html('<span class="ga-nowrap">{} {}</span>', obj.price_symbol, obj.formatted_price)
     price_display.short_description = 'Precio'
     price_display.admin_order_field = 'price'
 
-    def whatsapp_clicks_count(self, obj):
-        return obj._whatsapp_clicks
-    whatsapp_clicks_count.short_description = 'Clics WhatsApp'
-    whatsapp_clicks_count.admin_order_field = '_whatsapp_clicks'
+    def visits(self, obj):
+        return format_html('<span class="ga-nowrap">{}</span>', obj.view_count)
+    visits.short_description = 'Visitas'
+    visits.admin_order_field = 'view_count'
 
     def site_link(self, obj):
         if obj.status == 'SOLD':
-            return '—'
-        return format_html('<a href="{}" target="_blank" rel="noopener">Ver ↗</a>', obj.get_absolute_url())
-    site_link.short_description = 'En la página'
-
-    # --- Acciones -----------------------------------------------------------
-
-    def _set(self, request, queryset, msg, **values):
-        n = queryset.update(**values)
-        self.message_user(request, f'{n} auto{"s" if n != 1 else ""} {msg}.', messages.SUCCESS)
-
-    @admin.action(description='Marcar como disponible')
-    def mark_available(self, request, queryset):
-        self._set(request, queryset, 'marcados como disponibles', status='AVAILABLE')
-
-    @admin.action(description='Marcar como reservado')
-    def mark_reserved(self, request, queryset):
-        self._set(request, queryset, 'marcados como reservados', status='RESERVED')
-
-    @admin.action(description='Marcar como vendido (sale del catálogo)')
-    def mark_sold(self, request, queryset):
-        self._set(request, queryset, 'marcados como vendidos', status='SOLD', is_featured=False)
-
-    @admin.action(description='Mostrar en la portada')
-    def feature(self, request, queryset):
-        self._set(request, queryset, 'ahora en la portada', is_featured=True)
-
-    @admin.action(description='Sacar de la portada')
-    def unfeature(self, request, queryset):
-        self._set(request, queryset, 'fuera de la portada', is_featured=False)
+            return ''
+        return format_html('<a href="{}" target="_blank" rel="noopener" class="ga-muted-link">Ver ↗</a>', obj.get_absolute_url())
+    site_link.short_description = ''
 
 
 # ---------------------------------------------------------------------------
@@ -251,12 +328,23 @@ class VehicleAdmin(admin.ModelAdmin):
 class FinancingTermsAdmin(admin.ModelAdmin):
     fieldsets = (
         (None, {
+            'fields': ('enabled',),
+        }),
+        ('Condiciones', {
             'fields': ('min_down_pct', 'annual_rate_pct', 'installment_options', 'disclaimer', 'example'),
-            'description': 'Estos valores se usan en las tarjetas ("Anticipo desde"), en la home y en la '
-                           'calculadora de cuotas de cada auto.',
+            'description': 'Con la financiación activada, estos valores se ven en las tarjetas ("Anticipo desde"), '
+                           'en el inicio y en la ficha de cada auto.',
+        }),
+        ('Autos en dólares', {
+            'fields': ('usd_rate',),
         }),
     )
     readonly_fields = ['example']
+
+    def changeform_view(self, request, object_id=None, form_url='', extra_context=None):
+        context = {'title': 'Financiación', 'subtitle': None, 'show_save_and_add_another': False,
+                   'show_save_and_continue': False, **(extra_context or {})}
+        return super().changeform_view(request, object_id, form_url, context)
 
     def changelist_view(self, request, extra_context=None):
         obj, _ = FinancingTerms.objects.get_or_create(pk=1)  # sin cache: siempre el registro real
@@ -269,7 +357,11 @@ class FinancingTermsAdmin(admin.ModelAdmin):
         return False
 
     def response_change(self, request, obj):
-        self.message_user(request, 'Condiciones guardadas. Ya se ven en la página.', messages.SUCCESS)
+        if obj.enabled:
+            text = 'Condiciones guardadas. Ya se ven en la página.'
+        else:
+            text = 'Guardado. El anticipo y las cuotas quedaron ocultos en la página.'
+        self.message_user(request, text, messages.SUCCESS)
         return redirect(reverse('admin:vehicles_financingterms_change', args=[obj.pk]))
 
     def example(self, obj):

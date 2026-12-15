@@ -1,86 +1,128 @@
 {% extends 'base.html' %}
-{% load static humanize %}
 
-{% block title %}Catálogo de Autos Usados | {{ DEALERSHIP_NAME }}{% endblock %}
+{% block title %}Autos en stock | {{ DEALERSHIP_NAME }}{% endblock %}
+{% block meta_description %}Autos usados y 0 km en stock en {{ DEALERSHIP_CITY }}, con precio{% if financing.enabled %} contado y anticipo{% endif %}. Filtrá por tipo, marca, año y precio.{% endblock %}
 
 {% block content %}
-<!-- Encabezado -->
-<div class="detail-crumbs">
-    <div class="container">
-        <nav aria-label="breadcrumb">
-            <ol class="breadcrumb mb-0">
-                <li class="breadcrumb-item"><a href="{% url 'core:home' %}">Inicio</a></li>
-                <li class="breadcrumb-item active" aria-current="page">Catálogo</li>
-            </ol>
-        </nav>
-    </div>
-</div>
-<header class="container catalog-head">
-    <span class="home-kicker tnum">{{ DEALERSHIP_CITY }} · {{ total_results }} unidad{{ total_results|pluralize:"es" }}</span>
-    <h1 class="section-title">Autos en stock</h1>
+<header class="wrap page-head">
+    <h1 class="page-title">Autos en stock<sup class="tnum">{{ total_results }}</sup></h1>
+    <p class="page-sub">{% if financing.enabled %}Precio contado y anticipo{% else %}Precio publicado{% endif %} en cada unidad. Consultá por WhatsApp con un toque.</p>
 </header>
 
-<!-- Main Catalog Content -->
-<div class="container mb-5">
-    <div class="row g-4">
-        
-        <!-- Filter Panel (Sidebar) -->
-        <aside class="col-lg-3">
-          <div class="offcanvas-lg offcanvas-start" tabindex="-1" id="filtersPanel" aria-labelledby="filtersPanelLabel">
-            <div class="offcanvas-header d-lg-none">
-                <h2 class="section-title mb-0" id="filtersPanelLabel">Filtros</h2>
-                <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#filtersPanel" aria-label="Cerrar filtros"></button>
+<div class="toolbar">
+    <div class="wrap toolbar-inner">
+        <nav class="chips" aria-label="Tipo de auto">
+            {% for tab in body_tabs %}
+            <a href="{{ tab.url }}" class="chip{% if tab.active %} is-active{% endif %}"{% if tab.active %} aria-current="page"{% endif %}>{{ tab.label }} <small class="tnum">{{ tab.count }}</small></a>
+            {% endfor %}
+        </nav>
+        <div class="toolbar-actions">
+            <div class="seg" role="group" aria-label="Condición">
+                {% for tab in condition_tabs %}
+                <a href="{{ tab.url }}" class="{% if tab.active %}is-active{% endif %}"{% if tab.active %} aria-current="page"{% endif %}>{{ tab.label }}</a>
+                {% endfor %}
             </div>
-            <div class="offcanvas-body">
-            <div class="filter-card-corporate">
-                <div class="filter-card-title">
-                    <span>Filtrar</span>
-                    <a href="{% url 'vehicles:catalog' %}" class="text-muted small text-decoration-none hover-primary fw-medium">
-                        Limpiar
-                    </a>
+            <button type="button" class="tool-btn" data-drawer-open="filters" aria-controls="filters">
+                <i class="bi bi-sliders2" aria-hidden="true"></i> Filtros{% if advanced_filter_count %} <span class="count-dot tnum">{{ advanced_filter_count }}</span>{% endif %}
+            </button>
+            <label class="tool-btn">
+                <i class="bi bi-arrow-down-up" aria-hidden="true"></i>
+                <span class="visually-hidden">Ordenar</span>
+                <select data-sort>
+                    <option value="-created_at" {% if current_order == '-created_at' %}selected{% endif %}>Más recientes</option>
+                    <option value="price_asc" {% if current_order == 'price_asc' %}selected{% endif %}>Menor precio</option>
+                    <option value="price_desc" {% if current_order == 'price_desc' %}selected{% endif %}>Mayor precio</option>
+                    <option value="year_desc" {% if current_order == 'year_desc' %}selected{% endif %}>Más nuevos</option>
+                    <option value="km_asc" {% if current_order == 'km_asc' %}selected{% endif %}>Menos kilómetros</option>
+                </select>
+            </label>
+        </div>
+    </div>
+</div>
+
+<section class="wrap results" aria-label="Resultados">
+    {% if active_filters %}
+    <div class="active-filters">
+        {% for chip in active_filters %}
+        <a href="{{ chip.remove_url }}" class="chip" aria-label="Quitar filtro {{ chip.label }}">{{ chip.label }} <i class="bi bi-x" aria-hidden="true"></i></a>
+        {% endfor %}
+        <a href="{% url 'vehicles:catalog' %}" class="clear">Limpiar todo</a>
+    </div>
+    {% endif %}
+
+    {% if vehicles %}
+    <div class="grid-cars">
+        {% for vehicle in vehicles %}{% include "vehicles/_vehicle_card.html" %}{% endfor %}
+    </div>
+    {% else %}
+    <div class="empty">
+        <h2 class="section-title">No hay autos con esos filtros</h2>
+        <p>Probá quitar alguno o ampliar el año o el precio. Si buscás algo puntual, avisanos: entran unidades todas las semanas.</p>
+        <div class="actions">
+            <a href="{% url 'vehicles:catalog' %}" class="btn btn-dark">Ver todo el stock</a>
+            <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}?text={% filter urlencode %}Hola, estoy buscando un auto que no encontré en la web:{% endfilter %}" target="_blank" rel="noopener" class="btn btn-line">Avisame si entra</a>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if is_paginated %}
+    <nav class="pager" aria-label="Páginas">
+        {% if page_obj.has_previous %}<a href="{% querystring page=page_obj.previous_page_number %}" aria-label="Anterior"><i class="bi bi-chevron-left"></i></a>{% endif %}
+        {% for num in paginator.page_range %}
+            {% if page_obj.number == num %}<span class="is-current tnum" aria-current="page">{{ num }}</span>
+            {% else %}<a href="{% querystring page=num %}" class="tnum">{{ num }}</a>{% endif %}
+        {% endfor %}
+        {% if page_obj.has_next %}<a href="{% querystring page=page_obj.next_page_number %}" aria-label="Siguiente"><i class="bi bi-chevron-right"></i></a>{% endif %}
+    </nav>
+    {% endif %}
+</section>
+
+<!-- Panel de filtros -->
+<div class="drawer" id="filters" role="dialog" aria-modal="true" aria-labelledby="filtersTitle">
+    <div class="drawer-backdrop" data-drawer-close></div>
+    <div class="drawer-panel">
+        <div class="drawer-head">
+            <h2 id="filtersTitle">Filtros</h2>
+            <a href="{% url 'vehicles:catalog' %}">Limpiar</a>
+            <button type="button" class="icon-btn" data-drawer-close aria-label="Cerrar filtros"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <form method="get">
+            <div class="drawer-body">
+                <div class="field">
+                    <label class="label" for="f-search">Marca o modelo</label>
+                    <input id="f-search" type="search" name="search" class="input" placeholder="Hilux, Cronos, 208…" value="{{ request.GET.search|default:'' }}">
                 </div>
-
-                <form method="get" id="filterForm">
-                    <!-- Keyword Search -->
-                    <div class="mb-3">
-                        <label class="filter-group-label">Búsqueda rápida</label>
-                        <div class="input-group">
-                            <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-search"></i></span>
-                            <input type="text" name="search" class="form-control form-control-corporate border-start-0" placeholder="Ej: Hilux, Cruze, 208..." value="{{ request.GET.search|default:'' }}">
-                        </div>
+                <div class="field">
+                    <label class="label" for="f-brand">Marca</label>
+                    <select id="f-brand" name="brand" class="select">
+                        <option value="">Todas</option>
+                        {% for b in brands %}<option value="{{ b.id }}" {% if request.GET.brand == b.id|stringformat:"i" %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="field">
+                    <span class="label">Año</span>
+                    <div class="row-2">
+                        <input type="number" name="min_year" class="input tnum" placeholder="Desde" aria-label="Año desde" value="{{ request.GET.min_year|default:'' }}" min="1980" max="2030">
+                        <input type="number" name="max_year" class="input tnum" placeholder="Hasta" aria-label="Año hasta" value="{{ request.GET.max_year|default:'' }}" min="1980" max="2030">
                     </div>
-
-                    <!-- Brand -->
-                    <div class="mb-3">
-                        <label class="filter-group-label">Marca</label>
-                        <select name="brand" class="form-select form-select-corporate">
-                            <option value="">Todas las marcas</option>
-                            {% for b in brands %}
-                                <option value="{{ b.id }}" {% if request.GET.brand == b.id|stringformat:"i" %}selected{% endif %}>
-                                    {{ b.name }}
-                                </option>
-                            {% endfor %}
+                </div>
+                <div class="field">
+                    <label class="label" for="f-price">Precio máximo</label>
+                    <input id="f-price" type="number" name="max_price" class="input tnum" placeholder="30000000" step="500000" value="{{ request.GET.max_price|default:'' }}">
+                </div>
+                <div class="row-2">
+                    <div class="field">
+                        <label class="label" for="f-trans">Caja</label>
+                        <select id="f-trans" name="transmission" class="select">
+                            <option value="">Todas</option>
+                            <option value="MANUAL" {% if request.GET.transmission == 'MANUAL' %}selected{% endif %}>Manual</option>
+                            <option value="AUTOMATICA" {% if request.GET.transmission == 'AUTOMATICA' %}selected{% endif %}>Automática</option>
                         </select>
                     </div>
-
-                    <!-- Year Range -->
-                    <div class="mb-3">
-                        <label class="filter-group-label">Año</label>
-                        <div class="row g-2">
-                            <div class="col-6">
-                                <input type="number" name="min_year" class="form-control form-control-corporate text-center" placeholder="Desde" value="{{ request.GET.min_year|default:'' }}" min="1990" max="2027">
-                            </div>
-                            <div class="col-6">
-                                <input type="number" name="max_year" class="form-control form-control-corporate text-center" placeholder="Hasta" value="{{ request.GET.max_year|default:'' }}" min="1990" max="2027">
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Fuel Type -->
-                    <div class="mb-3">
-                        <label class="filter-group-label">Combustible</label>
-                        <select name="fuel_type" class="form-select form-select-corporate">
-                            <option value="">Cualquier combustible</option>
+                    <div class="field">
+                        <label class="label" for="f-fuel">Combustible</label>
+                        <select id="f-fuel" name="fuel_type" class="select">
+                            <option value="">Todos</option>
                             <option value="NAFTA" {% if request.GET.fuel_type == 'NAFTA' %}selected{% endif %}>Nafta</option>
                             <option value="DIESEL" {% if request.GET.fuel_type == 'DIESEL' %}selected{% endif %}>Diésel</option>
                             <option value="GNC" {% if request.GET.fuel_type == 'GNC' %}selected{% endif %}>Nafta / GNC</option>
@@ -88,155 +130,30 @@
                             <option value="ELECTRICO" {% if request.GET.fuel_type == 'ELECTRICO' %}selected{% endif %}>Eléctrico</option>
                         </select>
                     </div>
-
-                    <!-- Transmission -->
-                    <div class="mb-3">
-                        <label class="filter-group-label">Transmisión</label>
-                        <select name="transmission" class="form-select form-select-corporate">
-                            <option value="">Cualquier transmisión</option>
-                            <option value="MANUAL" {% if request.GET.transmission == 'MANUAL' %}selected{% endif %}>Manual</option>
-                            <option value="AUTOMATICA" {% if request.GET.transmission == 'AUTOMATICA' %}selected{% endif %}>Automática</option>
-                        </select>
-                    </div>
-
-                    <!-- Condición -->
-                    <div class="mb-3">
-                        <label class="filter-group-label">Condición</label>
-                        <select name="condition" class="form-select form-select-corporate">
-                            <option value="">0 km y usados</option>
-                            <option value="USADO" {% if request.GET.condition == 'USADO' %}selected{% endif %}>Usado</option>
+                </div>
+                <div class="row-2">
+                    <div class="field">
+                        <label class="label" for="f-cond">Condición</label>
+                        <select id="f-cond" name="condition" class="select">
+                            <option value="">Todos</option>
+                            <option value="USADO" {% if request.GET.condition == 'USADO' %}selected{% endif %}>Usados</option>
                             <option value="0KM" {% if request.GET.condition == '0KM' %}selected{% endif %}>0 km</option>
                         </select>
                     </div>
-
-                    <!-- Body Type -->
-                    <div class="mb-3">
-                        <label class="filter-group-label">Carrocería</label>
-                        <select name="body_type" class="form-select form-select-corporate">
-                            <option value="">Cualquier tipo</option>
-                            <option value="PICKUP" {% if request.GET.body_type == 'PICKUP' %}selected{% endif %}>Pick-up</option>
-                            <option value="SUV" {% if request.GET.body_type == 'SUV' %}selected{% endif %}>SUV</option>
-                            <option value="SEDAN" {% if request.GET.body_type == 'SEDAN' %}selected{% endif %}>Sedán</option>
-                            <option value="HATCHBACK" {% if request.GET.body_type == 'HATCHBACK' %}selected{% endif %}>Hatchback</option>
-                            <option value="UTILITARIO" {% if request.GET.body_type == 'UTILITARIO' %}selected{% endif %}>Utilitario</option>
+                    <div class="field">
+                        <label class="label" for="f-body">Tipo</label>
+                        <select id="f-body" name="body_type" class="select">
+                            <option value="">Todos</option>
+                            {% for tab in body_tabs %}{% if tab.value %}<option value="{{ tab.value }}" {% if tab.active %}selected{% endif %}>{{ tab.label }}</option>{% endif %}{% endfor %}
                         </select>
                     </div>
-
-                    <!-- Max Price -->
-                    <div class="mb-4">
-                        <label class="filter-group-label">Precio Máximo (ARS $)</label>
-                        <div class="input-group">
-                            <span class="input-group-text bg-light text-muted small">$</span>
-                            <input type="number" name="max_price" class="form-control form-control-corporate" placeholder="Ej: 30000000" value="{{ request.GET.max_price|default:'' }}">
-                        </div>
-                    </div>
-
-                    <!-- Preserve Sort Order -->
-                    {% if current_order %}
-                        <input type="hidden" name="order" value="{{ current_order }}">
-                    {% endif %}
-
-                    <button type="submit" class="btn btn-primary w-100 py-2 fw-bold">
-                        Ver resultados
-                    </button>
-                </form>
-            </div>
-            </div>
-          </div>
-        </aside>
-
-        <!-- Catalog Results List -->
-        <main class="col-lg-9">
-            
-            <!-- Controls Sort & Count Bar -->
-            <div class="catalog-sort-bar">
-                <button type="button" class="btn btn-outline-dark d-lg-none catalog-filter-btn" data-bs-toggle="offcanvas" data-bs-target="#filtersPanel" aria-controls="filtersPanel">
-                    <i class="bi bi-sliders"></i> Filtros{% if active_filters %} <span class="filter-count tnum">{{ active_filters|length }}</span>{% endif %}
-                </button>
-                <span class="d-none d-lg-inline text-muted small tnum"><strong class="text-slate-900">{{ total_results }}</strong> resultado{{ total_results|pluralize }}</span>
-
-                <div class="catalog-sort-control">
-                    <label for="sortDropdown" class="small text-muted fw-semibold mb-0 text-nowrap d-none d-lg-inline">Ordenar</label>
-                    <select id="sortDropdown" class="form-select form-select-sm form-select-corporate" aria-label="Ordenar" onchange="updateSort(this.value)">
-                        <option value="-created_at" {% if current_order == '-created_at' %}selected{% endif %}>Más recientes</option>
-                        <option value="price_asc" {% if current_order == 'price_asc' %}selected{% endif %}>Menor precio</option>
-                        <option value="price_desc" {% if current_order == 'price_desc' %}selected{% endif %}>Mayor precio</option>
-                        <option value="year_desc" {% if current_order == 'year_desc' %}selected{% endif %}>Más nuevos (Año)</option>
-                        <option value="km_asc" {% if current_order == 'km_asc' %}selected{% endif %}>Menor kilometraje</option>
-                    </select>
                 </div>
+                {% if current_order %}<input type="hidden" name="order" value="{{ current_order }}">{% endif %}
             </div>
-
-            {% if active_filters %}
-            <div class="filter-chips" aria-label="Filtros aplicados">
-                {% for chip in active_filters %}
-                <a href="{{ chip.remove_url }}" class="filter-chip" aria-label="Quitar filtro {{ chip.label }}">{{ chip.label }} <i class="bi bi-x-lg"></i></a>
-                {% endfor %}
-                <a href="{% url 'vehicles:catalog' %}" class="filter-chips-clear">Limpiar todo</a>
+            <div class="drawer-foot">
+                <button type="submit" class="btn btn-dark btn-block">Ver resultados</button>
             </div>
-            {% endif %}
-
-            <!-- Vehicles Cards Grid -->
-            <div class="row g-4">
-                {% for vehicle in vehicles %}
-                <div class="col-md-6 col-xxl-4">
-                    {% include "vehicles/_vehicle_card.html" %}
-                </div>
-                {% empty %}
-                <div class="col-12">
-                    <div class="catalog-empty">
-                        <h2 class="section-title">Sin unidades con esos filtros</h2>
-                        <p>Probá ampliar el año o el precio, o quitá alguno de los filtros. Si buscás algo puntual, escribinos: entran unidades todas las semanas.</p>
-                        <div class="d-flex flex-wrap gap-2">
-                            <a href="{% url 'vehicles:catalog' %}" class="btn btn-primary">Ver todo el stock</a>
-                            <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}?text={% filter urlencode %}Hola, estoy buscando un auto que no encontré en el catálogo:{% endfilter %}" target="_blank" rel="noopener" class="btn btn-outline-dark">Avisame si entra</a>
-                        </div>
-                    </div>
-                </div>
-                {% endfor %}
-            </div>
-
-            <!-- Pagination -->
-            {% if is_paginated %}
-            <nav class="mt-5" aria-label="Navegación del catálogo">
-                <ul class="pagination justify-content-center">
-                    {% if page_obj.has_previous %}
-                    <li class="page-item">
-                        <a class="page-link shadow-none" href="{% querystring page=page_obj.previous_page_number %}" aria-label="Anterior">
-                            <i class="bi bi-chevron-left"></i>
-                        </a>
-                    </li>
-                    {% endif %}
-
-                    {% for num in paginator.page_range %}
-                    <li class="page-item {% if page_obj.number == num %}active{% endif %}">
-                        <a class="page-link shadow-none" href="{% querystring page=num %}">
-                            {{ num }}
-                        </a>
-                    </li>
-                    {% endfor %}
-
-                    {% if page_obj.has_next %}
-                    <li class="page-item">
-                        <a class="page-link shadow-none" href="{% querystring page=page_obj.next_page_number %}" aria-label="Siguiente">
-                            <i class="bi bi-chevron-right"></i>
-                        </a>
-                    </li>
-                    {% endif %}
-                </ul>
-            </nav>
-            {% endif %}
-
-        </main>
+        </form>
     </div>
 </div>
-
-<script>
-function updateSort(val) {
-    const url = new URL(window.location.href);
-    url.searchParams.set('order', val);
-    url.searchParams.delete('page');
-    window.location.href = url.toString();
-}
-</script>
 {% endblock %}

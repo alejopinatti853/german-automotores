@@ -1,12 +1,13 @@
 {% extends 'base.html' %}
-{% load static %}
+{% load seo %}
 
 {% block title %}{{ vehicle.title }} ({{ vehicle.year }}) | {{ DEALERSHIP_NAME }}{% endblock %}
 
-{% block meta_description %}{{ vehicle.title }} {{ vehicle.year }}, {{ vehicle.formatted_km }} km, {{ vehicle.get_transmission_display|lower }}. {{ DEALERSHIP_CURRENCY_SYMBOL }} {{ vehicle.formatted_price }} contado. En {{ DEALERSHIP_CITY }}.{% endblock %}
+{% block meta_description %}{{ vehicle.title }} {{ vehicle.year }}, {{ vehicle.formatted_km }} km, {{ vehicle.get_transmission_display|lower }}. {{ vehicle.price_symbol }} {{ vehicle.formatted_price }} contado. En {{ DEALERSHIP_CITY }}.{% endblock %}
+{% block extra_head %}{% vehicle_jsonld vehicle %}{% endblock %}
 {% block og_type %}product{% endblock %}
-{% block og_title %}{{ vehicle.brand.name }} {{ vehicle.model_name }} {{ vehicle.year }} · {{ DEALERSHIP_CURRENCY_SYMBOL }} {{ vehicle.formatted_price }}{% endblock %}
-{% block og_description %}{% if vehicle.version %}{{ vehicle.version }} · {% endif %}{{ vehicle.formatted_km }} km · {{ vehicle.get_transmission_display }} · {{ vehicle.get_fuel_type_display }}. Anticipo desde {{ DEALERSHIP_CURRENCY_SYMBOL }} {{ vehicle.formatted_min_down_payment }}. {{ DEALERSHIP_NAME }}, {{ DEALERSHIP_CITY }}.{% endblock %}
+{% block og_title %}{{ vehicle.brand.name }} {{ vehicle.model_name }} {{ vehicle.year }} · {{ vehicle.price_symbol }} {{ vehicle.formatted_price }}{% endblock %}
+{% block og_description %}{% if vehicle.version %}{{ vehicle.version }} · {% endif %}{{ vehicle.formatted_km }} km · {{ vehicle.get_transmission_display }} · {{ vehicle.get_fuel_type_display }}.{% if financing.enabled %} Anticipo desde {{ vehicle.price_symbol }} {{ vehicle.formatted_min_down_payment }}.{% endif %} {{ DEALERSHIP_NAME }}, {{ DEALERSHIP_CITY }}.{% endblock %}
 {% block og_image_alt %}{{ vehicle.title }} {{ vehicle.year }}{% endblock %}
 
 {% block body_class %}page-detail{% endblock %}
@@ -14,336 +15,172 @@
 {% block content %}
 {% with images=vehicle.images.all %}
 
-<!-- Migas -->
-<div class="detail-crumbs">
-    <div class="container">
-        <nav aria-label="breadcrumb">
-            <ol class="breadcrumb mb-0">
-                <li class="breadcrumb-item"><a href="{% url 'core:home' %}">Inicio</a></li>
-                <li class="breadcrumb-item"><a href="{% url 'vehicles:catalog' %}">Catálogo</a></li>
-                <li class="breadcrumb-item"><a href="{% url 'vehicles:catalog' %}?brand={{ vehicle.brand.id }}">{{ vehicle.brand.name }}</a></li>
-                <li class="breadcrumb-item active" aria-current="page">{{ vehicle.model_name }}</li>
-            </ol>
-        </nav>
+<nav class="wrap crumbs" aria-label="Ubicación">
+    <a href="{% url 'vehicles:catalog' %}">Autos en stock</a><span aria-hidden="true">/</span>
+    <a href="{% url 'vehicles:catalog' %}?brand={{ vehicle.brand.id }}">{{ vehicle.brand.name }}</a><span aria-hidden="true">/</span>
+    <span aria-current="page">{{ vehicle.model_name }}</span>
+</nav>
+
+<div class="wrap detail">
+
+    <!-- Galería -->
+    <div class="gallery" data-gallery>
+        <div class="gallery-stage">
+        <div class="gallery-track" tabindex="0" aria-label="Fotos de {{ vehicle.title }}">
+            {% for img in images %}
+            <figure class="gallery-slide" style="margin:0">
+                <img src="{{ img.best_url }}" alt="{{ img.caption|default:vehicle.title }}" {% if forloop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async">
+            </figure>
+            {% empty %}
+            <div class="gallery-slide"><div class="gallery-empty"><i class="bi bi-car-front"></i></div></div>
+            {% endfor %}
+        </div>
+        {% if images|length > 1 %}
+        <span class="gallery-count tnum"><span data-gallery-current>1</span> / {{ images|length }}</span>
+        <button type="button" class="gallery-nav gallery-prev" aria-label="Foto anterior"><i class="bi bi-chevron-left"></i></button>
+        <button type="button" class="gallery-nav gallery-next" aria-label="Foto siguiente"><i class="bi bi-chevron-right"></i></button>
+        {% endif %}
+        </div>
+        {% if images|length > 1 %}
+        <div class="gallery-thumbs">
+            {% for img in images %}
+            <button type="button" data-gallery-thumb class="{% if forloop.first %}is-active{% endif %}" aria-label="Ver foto {{ forloop.counter }}">
+                <img src="{{ img.best_url }}" alt="" loading="lazy">
+            </button>
+            {% endfor %}
+        </div>
+        {% endif %}
     </div>
-</div>
 
-<div class="container detail-page">
-    <div class="row g-4 g-xl-5">
+    <!-- Compra -->
+    <aside class="buy">
+        <span class="buy-meta tnum">{{ vehicle.year }}{% if vehicle.version %} · {{ vehicle.version }}{% endif %} · {{ vehicle.get_condition_display }}</span>
+        <h1 class="buy-title">{{ vehicle.brand.name }} {{ vehicle.model_name }}</h1>
 
-        <!-- Columna principal -->
-        <div class="col-lg-8 detail-main">
-
-            <!-- Encabezado -->
-            <header class="detail-header">
-                <span class="card-tagline tnum">{{ vehicle.year }}{% if vehicle.version %} · {{ vehicle.version }}{% endif %} · {{ vehicle.get_condition_display }}</span>
-                <h1 class="detail-title">{{ vehicle.brand.name }} {{ vehicle.model_name }}</h1>
-                <dl class="detail-quickfacts tnum">
-                    <div><dt>Km</dt><dd>{{ vehicle.formatted_km }}</dd></div>
-                    <div><dt>Caja</dt><dd>{{ vehicle.get_transmission_display }}</dd></div>
-                    <div><dt>Combustible</dt><dd>{{ vehicle.get_fuel_type_display }}</dd></div>
-                    {% if vehicle.traction %}<div><dt>Tracción</dt><dd>{{ vehicle.get_traction_display }}</dd></div>{% endif %}
-                </dl>
-                <div class="detail-price-mobile d-lg-none tnum">
-                    <span class="price-currency-tag">Contado</span>
-                    <span class="price-amount-corporate">{{ DEALERSHIP_CURRENCY_SYMBOL }} {{ vehicle.formatted_price }}</span>
-                </div>
-            </header>
-
-            <!-- Galería -->
-            <div class="detail-stage-card mb-4">
-                <div id="vehicleGalleryCarousel" class="carousel slide detail-carousel-container" data-bs-ride="false">
-
-                    <div class="detail-gallery-badges">
-                        {% if vehicle.status == 'RESERVED' %}<span class="badge-status-reserved">Reservado</span>
-                        {% elif vehicle.status == 'SOLD' %}<span class="badge-status-reserved">Vendido</span>{% endif %}
-                        {% if vehicle.condition == '0KM' %}<span class="badge-status-available">0 km</span>{% endif %}
-                    </div>
-
-                    {% if images|length > 1 %}
-                    <span class="detail-slide-counter tnum"><span id="currentSlideNum">1</span> / {{ images|length }}</span>
-                    {% endif %}
-
-                    <div class="carousel-inner">
-                        {% for img in images %}
-                        <div class="carousel-item {% if forloop.first %}active{% endif %}">
-                            <img src="{{ img.best_url }}" alt="{{ img.caption|default:vehicle.title }}" class="detail-slide-img" {% if not forloop.first %}loading="lazy"{% endif %}>
-                            {% if img.caption %}<p class="detail-slide-caption">{{ img.caption }}</p>{% endif %}
-                        </div>
-                        {% empty %}
-                        <div class="carousel-item active">
-                            <div class="detail-slide-img detail-slide-empty"><i class="bi bi-car-front"></i></div>
-                        </div>
-                        {% endfor %}
-                    </div>
-
-                    {% if images|length > 1 %}
-                    <button class="detail-carousel-prev" type="button" data-bs-target="#vehicleGalleryCarousel" data-bs-slide="prev" aria-label="Foto anterior">
-                        <i class="bi bi-chevron-left fs-5"></i>
-                    </button>
-                    <button class="detail-carousel-next" type="button" data-bs-target="#vehicleGalleryCarousel" data-bs-slide="next" aria-label="Foto siguiente">
-                        <i class="bi bi-chevron-right fs-5"></i>
-                    </button>
-                    {% endif %}
-                </div>
-
-                {% if images|length > 1 %}
-                <div class="detail-thumbnails-bar" id="carouselThumbnails">
-                    {% for img in images %}
-                    <button type="button" class="detail-thumb-item {% if forloop.first %}active{% endif %}" data-slide-index="{{ forloop.counter0 }}" aria-label="Ver foto {{ forloop.counter }}">
-                        <img src="{{ img.best_url }}" alt="" loading="lazy">
-                    </button>
-                    {% endfor %}
-                </div>
-                {% endif %}
-            </div>
-
-            <!-- Ficha técnica -->
-            <section class="detail-section">
-                <h2 class="detail-section-title">Ficha técnica</h2>
-                <dl class="spec-table tnum">
-                    <div><dt>Año</dt><dd>{{ vehicle.year }}</dd></div>
-                    <div><dt>Kilometraje</dt><dd>{{ vehicle.formatted_km }} km</dd></div>
-                    <div><dt>Motor</dt><dd>{{ vehicle.engine|default:"A confirmar" }}</dd></div>
-                    <div><dt>Combustible</dt><dd>{{ vehicle.get_fuel_type_display }}</dd></div>
-                    <div><dt>Caja</dt><dd>{{ vehicle.get_transmission_display }}</dd></div>
-                    <div><dt>Tracción</dt><dd>{{ vehicle.get_traction_display|default:"A confirmar" }}</dd></div>
-                    <div><dt>Carrocería</dt><dd>{{ vehicle.get_body_type_display }}</dd></div>
-                    <div><dt>Puertas</dt><dd>{{ vehicle.doors }}</dd></div>
-                    <div><dt>Color</dt><dd>{{ vehicle.color|default:"A confirmar" }}</dd></div>
-                    <div><dt>Condición</dt><dd>{{ vehicle.get_condition_display }}</dd></div>
-                </dl>
-            </section>
-
-            <!-- Equipamiento -->
-            {% if vehicle.safety_list or vehicle.comfort_list %}
-            <section class="detail-section">
-                <h2 class="detail-section-title">Equipamiento</h2>
-                <div class="row g-4">
-                    {% if vehicle.safety_list %}
-                    <div class="col-md-6">
-                        <h3 class="equip-title">Seguridad</h3>
-                        <ul class="equip-list">
-                            {% for item in vehicle.safety_list %}<li>{{ item }}</li>{% endfor %}
-                        </ul>
-                    </div>
-                    {% endif %}
-                    {% if vehicle.comfort_list %}
-                    <div class="col-md-6">
-                        <h3 class="equip-title">Confort</h3>
-                        <ul class="equip-list">
-                            {% for item in vehicle.comfort_list %}<li>{{ item }}</li>{% endfor %}
-                        </ul>
-                    </div>
-                    {% endif %}
-                </div>
-            </section>
-            {% endif %}
-
-            <!-- Descripción -->
-            {% if vehicle.description %}
-            <section class="detail-section">
-                <h2 class="detail-section-title">Descripción</h2>
-                <div class="detail-description">{{ vehicle.description|linebreaks }}</div>
-            </section>
-            {% endif %}
-
-            <!-- Calculadora -->
+        <div data-price-anchor>
+            <span class="price tnum">{{ vehicle.price_symbol }} {{ vehicle.formatted_price }}<small>contado</small></span>
             {% if vehicle.status != 'SOLD' %}
-            <section class="detail-section" id="financiacion">
-                <h2 class="detail-section-title">Calculá tu financiación</h2>
-                <div class="calc"
-                     id="financeCalc"
-                     data-price="{{ vehicle.price|floatformat:0 }}"
-                     data-min-pct="{{ financing.min_down_pct }}"
-                     data-rate="{{ financing.annual_rate_pct|stringformat:'s' }}"
-                     data-whatsapp="{{ DEALERSHIP_WHATSAPP }}"
-                     data-title="{{ vehicle.title }} ({{ vehicle.year }})">
-                    <div class="calc-inputs">
-                        <label class="filter-group-label" for="calcTradein">Valor estimado de tu usado</label>
-                        <div class="input-group mb-3">
-                            <span class="input-group-text">$</span>
-                            <input type="number" min="0" step="100000" id="calcTradein" class="form-control form-control-corporate tnum" placeholder="0">
-                        </div>
-                        <label class="filter-group-label" for="calcCash">Anticipo en efectivo</label>
-                        <div class="input-group mb-3">
-                            <span class="input-group-text">$</span>
-                            <input type="number" min="0" step="100000" id="calcCash" class="form-control form-control-corporate tnum" value="{{ vehicle.min_down_payment }}">
-                        </div>
-                        <span class="filter-group-label">Cuotas</span>
-                        <div class="segmented calc-terms" style="grid-template-columns: repeat({{ financing.installments|length }}, 1fr);">
-                            {% for n in financing.installments %}
-                            <input type="radio" class="btn-check" name="calcTerms" id="terms{{ n }}" value="{{ n }}" {% if forloop.last %}checked{% endif %}>
-                            <label for="terms{{ n }}" class="tnum">{{ n }}</label>
-                            {% endfor %}
-                        </div>
-                    </div>
-                    <div class="calc-result tnum" aria-live="polite">
-                        <div class="calc-line"><span>Precio contado</span><span>{{ DEALERSHIP_CURRENCY_SYMBOL }} {{ vehicle.formatted_price }}</span></div>
-                        <div class="calc-line"><span>Tu usado</span><span id="outTradein">− $ 0</span></div>
-                        <div class="calc-line"><span>Anticipo en efectivo</span><span id="outCash">− $ 0</span></div>
-                        <div class="calc-line calc-line-total"><span>Saldo a financiar</span><span id="outBalance">$ 0</span></div>
-                        <div class="calc-installment">
-                            <span class="price-currency-tag"><span id="outTerms">{{ financing.max_installments }}</span> cuotas fijas de</span>
-                            <span class="calc-installment-amount" id="outInstallment">$ 0</span>
-                        </div>
-                        <p class="calc-warning" id="calcWarning" hidden></p>
-                        <button type="button" class="btn btn-primary w-100 py-2 d-flex align-items-center justify-content-center gap-2" id="calcSend">
-                            <i class="bi bi-whatsapp"></i> Enviar esta simulación
-                        </button>
-                    </div>
-                </div>
-                <p class="calc-disclaimer tnum">{% if DEMO_MODE %}Valores de ejemplo. {% endif %}TNA de referencia {{ financing.annual_rate_pct|floatformat:"-2" }}%. Anticipo mínimo {{ financing.min_down_pct }}% (efectivo + usado). {{ financing.disclaimer }}</p>
-            </section>
-            {% endif %}
-
-            <!-- Similares -->
-            {% if similar_vehicles %}
-            <section class="detail-section">
-                <h2 class="detail-section-title">Otras unidades parecidas</h2>
-                <div class="row g-0 latest-list">
-                    {% for sim in similar_vehicles %}
-                    <div class="col-md-6">
-                        <a href="{{ sim.get_absolute_url }}" class="latest-row">
-                            <div class="latest-thumb">
-                                {% if sim.cover_image %}<img src="{{ sim.cover_image.best_url }}" alt="{{ sim.title }}" loading="lazy">{% endif %}
-                            </div>
-                            <div class="latest-info">
-                                <span class="card-brand-label tnum">{{ sim.year }} · {{ sim.formatted_km }} km</span>
-                                <strong class="latest-title">{{ sim.brand.name }} {{ sim.model_name }}</strong>
-                                <span class="latest-meta tnum">{{ DEALERSHIP_CURRENCY_SYMBOL }} {{ sim.formatted_price }}</span>
-                            </div>
-                        </a>
-                    </div>
-                    {% endfor %}
-                </div>
-            </section>
+            {% if financing.enabled %}<p class="buy-down tnum">Anticipo desde <strong>{{ vehicle.price_symbol }} {{ vehicle.formatted_min_down_payment }}</strong> y saldo hasta {{ financing.max_installments }} cuotas fijas.</p>{% endif %}
             {% endif %}
         </div>
 
-        <!-- Columna fija: precio y asesor -->
-        <aside class="col-lg-4">
-            <div class="sticky-buying-card">
-                <div class="buy-price tnum">
-                    <span class="price-currency-tag">Precio contado</span>
-                    <span class="price-amount-corporate">{{ DEALERSHIP_CURRENCY_SYMBOL }} {{ vehicle.formatted_price }}</span>
-                    {% if vehicle.status != 'SOLD' %}
-                    <a href="#financiacion" class="buy-down-link">Anticipo desde {{ DEALERSHIP_CURRENCY_SYMBOL }} {{ vehicle.formatted_min_down_payment }} · ver cuotas</a>
-                    {% endif %}
-                </div>
+        <dl class="facts tnum">
+            <div><dt>Kilómetros</dt><dd>{{ vehicle.formatted_km }} km</dd></div>
+            <div><dt>Caja</dt><dd>{{ vehicle.get_transmission_display }}</dd></div>
+            <div><dt>Combustible</dt><dd>{{ vehicle.get_fuel_type_display }}</dd></div>
+            <div><dt>Tracción</dt><dd>{{ vehicle.get_traction_display|default:"A confirmar" }}</dd></div>
+        </dl>
 
-                {% if vehicle.status == 'SOLD' %}
-                <p class="buy-sold">Esta unidad ya se vendió. <a href="{% url 'vehicles:catalog' %}?brand={{ vehicle.brand.id }}">Ver otras {{ vehicle.brand.name }}</a>.</p>
-                {% else %}
-                <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}?text={% filter urlencode %}Hola{% if DEALERSHIP_ADVISOR_NAME %} {{ DEALERSHIP_ADVISOR_NAME }}{% endif %}, quiero coordinar un test drive del {{ vehicle.title }} ({{ vehicle.year }}, Ref #{{ vehicle.pk }}). ¿Qué día y horario tienen disponible?{% endfilter %}"
-                   target="_blank" rel="noopener" class="btn-whatsapp-giant mb-2">
-                    <i class="bi bi-calendar-check"></i>
-                    <span>Agendá tu test drive</span>
-                </a>
-                <a href="{% url 'inquiries:whatsapp_redirect' vehicle.id %}" target="_blank" rel="nofollow noopener" class="btn btn-outline-dark w-100 py-2 d-flex align-items-center justify-content-center gap-2 mb-3">
-                    <i class="bi bi-whatsapp"></i> Consultar por WhatsApp
-                </a>
-                {% endif %}
+        {% if vehicle.status == 'SOLD' %}
+        <p class="buy-sold">Esta unidad ya se vendió. <a href="{% url 'vehicles:catalog' %}?brand={{ vehicle.brand.id }}">Ver otras {{ vehicle.brand.name }}</a></p>
+        {% else %}
+        <div class="buy-actions">
+            <a href="{% url 'inquiries:whatsapp_redirect' vehicle.id %}" target="_blank" rel="nofollow noopener" class="btn btn-wa">
+                <i class="bi bi-whatsapp" aria-hidden="true"></i> Consultar por WhatsApp
+            </a>
+            <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}?text={% filter urlencode %}Hola{% if DEALERSHIP_ADVISOR_NAME %} {{ DEALERSHIP_ADVISOR_NAME }}{% endif %}, quiero coordinar un test drive del {{ vehicle.title }} ({{ vehicle.year }}, Ref #{{ vehicle.pk }}). ¿Qué día y horario tienen disponible?{% endfilter %}"
+               target="_blank" rel="noopener" class="btn btn-line">Agendá tu test drive</a>
+        </div>
+        {% endif %}
 
-                <div class="advisor-block">
-                    <span class="advisor-avatar" aria-hidden="true">{{ DEALERSHIP_ADVISOR_NAME|default:DEALERSHIP_NAME|slice:":1" }}</span>
-                    <div>
-                        <strong>{% if DEALERSHIP_ADVISOR_NAME %}Te atiende {{ DEALERSHIP_ADVISOR_NAME }}{% else %}Hablá con un asesor{% endif %}</strong>
-                        <span>{{ DEALERSHIP_ADDRESS|default:DEALERSHIP_CITY }}</span>
-                        {% if DEALERSHIP_HOURS %}<span>{{ DEALERSHIP_HOURS }}</span>{% endif %}
-                    </div>
-                </div>
-
-                <ul class="buy-facts">
-                    <li>Tomamos tu usado como parte de pago</li>
-                    <li>Financiación prendaria en cuotas fijas</li>
-                    <li>Respuesta por WhatsApp</li>
-                </ul>
-
-                <details class="buy-form">
-                    <summary>Prefiero que me llamen</summary>
-                    <form action="{% url 'inquiries:create' %}" method="post" class="mt-3">
-                        {% csrf_token %}
-                        <input type="hidden" name="vehicle" value="{{ vehicle.id }}">
-                        <label class="filter-group-label" for="inqName">Nombre</label>
-                        <input id="inqName" type="text" name="full_name" class="form-control form-control-corporate mb-2" required autocomplete="name">
-                        <label class="filter-group-label" for="inqPhone">Teléfono</label>
-                        <input id="inqPhone" type="tel" name="phone" class="form-control form-control-corporate mb-2" placeholder="358 1234567" required autocomplete="tel">
-                        <label class="filter-group-label" for="inqMsg">Mensaje (opcional)</label>
-                        <textarea id="inqMsg" name="message" class="form-control form-control-corporate mb-3" rows="2" placeholder="Mejor horario para llamarte, si tenés usado para entregar…"></textarea>
-                        <button type="submit" class="btn btn-outline-dark w-100 py-2">Enviar</button>
-                    </form>
-                </details>
+        <div class="advisor">
+            <span class="avatar" aria-hidden="true">{{ DEALERSHIP_ADVISOR_NAME|default:DEALERSHIP_NAME|slice:":1" }}</span>
+            <div>
+                <strong>{% if DEALERSHIP_ADVISOR_NAME %}Te atiende {{ DEALERSHIP_ADVISOR_NAME }}{% else %}Hablá con un asesor{% endif %}</strong>
+                <span>{{ DEALERSHIP_ADDRESS|default:DEALERSHIP_CITY }}{% if DEALERSHIP_HOURS %} · {{ DEALERSHIP_HOURS }}{% endif %}</span>
+                <a href="{{ DEALERSHIP_DIRECTIONS_URL }}" target="_blank" rel="noopener" class="advisor-map">Cómo llegar</a>
             </div>
-        </aside>
+        </div>
 
+        {% if vehicle.status != 'SOLD' %}
+        <details class="callback">
+            <summary>Prefiero que me llamen <i class="bi bi-plus-lg" aria-hidden="true"></i></summary>
+            <form action="{% url 'inquiries:create' %}" method="post">
+                {% csrf_token %}
+                <input type="hidden" name="vehicle" value="{{ vehicle.id }}">
+                <div class="field">
+                    <label class="label" for="inqName">Nombre</label>
+                    <input id="inqName" type="text" name="full_name" class="input" required autocomplete="name">
+                </div>
+                <div class="field">
+                    <label class="label" for="inqPhone">Teléfono</label>
+                    <input id="inqPhone" type="tel" name="phone" class="input" placeholder="358 1234567" required autocomplete="tel">
+                </div>
+                <div class="field">
+                    <label class="label" for="inqMsg">Mensaje (opcional)</label>
+                    <textarea id="inqMsg" name="message" class="textarea" rows="2" placeholder="Mejor horario, si tenés usado para entregar…"></textarea>
+                </div>
+                <button type="submit" class="btn btn-dark">Enviar</button>
+            </form>
+        </details>
+        {% endif %}
+    </aside>
+
+    <!-- Detalle -->
+    <div class="detail-sections">
+        <section class="reveal">
+            <h2 class="block-title">Ficha técnica</h2>
+            <dl class="specs tnum">
+                <div><dt>Año</dt><dd>{{ vehicle.year }}</dd></div>
+                <div><dt>Kilometraje</dt><dd>{{ vehicle.formatted_km }} km</dd></div>
+                <div><dt>Motor</dt><dd>{{ vehicle.engine|default:"A confirmar" }}</dd></div>
+                <div><dt>Combustible</dt><dd>{{ vehicle.get_fuel_type_display }}</dd></div>
+                <div><dt>Caja</dt><dd>{{ vehicle.get_transmission_display }}</dd></div>
+                <div><dt>Tracción</dt><dd>{{ vehicle.get_traction_display|default:"A confirmar" }}</dd></div>
+                <div><dt>Carrocería</dt><dd>{{ vehicle.get_body_type_display }}</dd></div>
+                <div><dt>Puertas</dt><dd>{{ vehicle.doors }}</dd></div>
+                <div><dt>Color</dt><dd>{{ vehicle.color|default:"A confirmar" }}</dd></div>
+                <div><dt>Condición</dt><dd>{{ vehicle.get_condition_display }}</dd></div>
+            </dl>
+        </section>
+
+        {% if vehicle.safety_list or vehicle.comfort_list %}
+        <section class="reveal">
+            <h2 class="block-title">Equipamiento</h2>
+            <div class="equip">
+                {% if vehicle.safety_list %}
+                <div><h3>Seguridad</h3><ul>{% for item in vehicle.safety_list %}<li>{{ item }}</li>{% endfor %}</ul></div>
+                {% endif %}
+                {% if vehicle.comfort_list %}
+                <div><h3>Confort</h3><ul>{% for item in vehicle.comfort_list %}<li>{{ item }}</li>{% endfor %}</ul></div>
+                {% endif %}
+            </div>
+        </section>
+        {% endif %}
+
+        {% if vehicle.description %}
+        <section class="reveal">
+            <h2 class="block-title">Descripción</h2>
+            <div class="prose">{{ vehicle.description|linebreaks }}</div>
+        </section>
+        {% endif %}
     </div>
 </div>
 
-{% if vehicle.status != 'SOLD' %}
-<!-- Barra fija en celular -->
-<div class="detail-mobile-bar d-lg-none">
-    <div class="detail-mobile-price tnum">
-        <strong>{{ DEALERSHIP_CURRENCY_SYMBOL }} {{ vehicle.formatted_price }}</strong>
-        <a href="#financiacion">Anticipo desde {{ DEALERSHIP_CURRENCY_SYMBOL }} {{ vehicle.formatted_min_down_payment }}</a>
+{% if similar_vehicles %}
+<section class="section" style="padding-top:0">
+    <div class="wrap">
+        <div class="section-head">
+            <h2 class="section-title">Otros {{ vehicle.brand.name }} en stock</h2>
+            <a href="{% url 'vehicles:catalog' %}?brand={{ vehicle.brand.id }}" class="link-arrow">Ver todos <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+        </div>
+        <div class="grid-cars">
+            {% for vehicle in similar_vehicles %}{% include "vehicles/_vehicle_card.html" %}{% endfor %}
+        </div>
     </div>
-    <a href="{% url 'inquiries:whatsapp_redirect' vehicle.id %}" target="_blank" rel="nofollow noopener" class="btn btn-primary detail-mobile-cta">
-        <i class="bi bi-whatsapp"></i> Consultar
+</section>
+{% endif %}
+
+{% if vehicle.status != 'SOLD' %}
+<div class="mobile-buy" aria-hidden="false">
+    <div class="tnum">
+        <strong class="price">{{ vehicle.price_symbol }} {{ vehicle.formatted_price }}</strong>
+        {% if financing.enabled %}<span>Anticipo desde {{ vehicle.price_symbol }} {{ vehicle.formatted_min_down_payment }}</span>{% endif %}
+    </div>
+    <a href="{% url 'inquiries:whatsapp_redirect' vehicle.id %}" target="_blank" rel="nofollow noopener" class="btn btn-wa">
+        <i class="bi bi-whatsapp" aria-hidden="true"></i> Consultar
     </a>
 </div>
 {% endif %}
 {% endwith %}
-{% endblock %}
-
-{% block extra_js %}
-<script>
-// Calculadora de financiación (sistema francés, TNA / 12)
-(() => {
-    const calc = document.getElementById('financeCalc');
-    if (!calc) return;
-    const price = Number(calc.dataset.price);
-    const minPct = Number(calc.dataset.minPct);
-    const rate = Number(String(calc.dataset.rate).replace(',', '.')) / 100 / 12;
-    const fmt = (n) => '$ ' + Math.round(Math.max(n, 0)).toLocaleString('es-AR');
-    const $ = (id) => document.getElementById(id);
-    let last = {};
-
-    function update() {
-        const tradein = Math.max(Number($('calcTradein').value) || 0, 0);
-        const cash = Math.max(Number($('calcCash').value) || 0, 0);
-        const terms = Number(calc.querySelector('input[name="calcTerms"]:checked').value);
-        const balance = Math.max(price - tradein - cash, 0);
-        const installment = balance === 0 ? 0
-            : rate > 0 ? balance * rate / (1 - Math.pow(1 + rate, -terms)) : balance / terms;
-
-        $('outTradein').textContent = '− ' + fmt(tradein);
-        $('outCash').textContent = '− ' + fmt(cash);
-        $('outBalance').textContent = fmt(balance);
-        $('outTerms').textContent = terms;
-        $('outInstallment').textContent = fmt(installment);
-
-        const minDown = price * minPct / 100;
-        const warn = $('calcWarning');
-        if (tradein + cash < minDown) {
-            warn.hidden = false;
-            warn.textContent = `El anticipo mínimo es ${minPct}% (${fmt(minDown)}) entre efectivo y usado.`;
-        } else {
-            warn.hidden = true;
-        }
-        last = { tradein, cash, terms, balance, installment };
-    }
-
-    calc.addEventListener('input', update);
-    calc.addEventListener('change', update);
-    $('calcSend').addEventListener('click', () => {
-        const l = last;
-        let msg = `Hola, simulé financiación para el ${calc.dataset.title}: `;
-        msg += `anticipo ${fmt(l.cash)}`;
-        if (l.tradein) msg += ` + usado por ${fmt(l.tradein)}`;
-        msg += `, saldo ${fmt(l.balance)} en ${l.terms} cuotas de aprox. ${fmt(l.installment)}. ¿Me confirman condiciones?`;
-        window.open(`https://wa.me/${calc.dataset.whatsapp}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
-    });
-    update();
-})();
-</script>
 {% endblock %}

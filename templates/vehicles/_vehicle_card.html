@@ -1,63 +1,54 @@
-{# Tarjeta de vehículo compartida (home y catálogo). Jerarquía: año·versión -> marca y modelo -> precio -> datos clave #}
-<article class="vehicle-card-corporate">
-
-    <a href="{{ vehicle.get_absolute_url }}" class="card-media-wrapper" tabindex="-1" aria-hidden="true">
-        {% if vehicle.cover_image %}
-            <img src="{{ vehicle.cover_image.best_url }}" alt="{{ vehicle.title }}" class="card-media-img" loading="lazy">
-        {% else %}
-            <span class="card-media-empty"><i class="bi bi-car-front"></i></span>
-        {% endif %}
-
-        {% if vehicle.status == 'RESERVED' or vehicle.condition == '0KM' %}
-        <span class="card-badge-top-left">
-            {% if vehicle.status == 'RESERVED' %}<span class="badge-status-reserved">Reservado</span>{% endif %}
-            {% if vehicle.condition == '0KM' %}<span class="badge-status-available">0 km</span>{% endif %}
+{# Tarjeta de auto (inicio, catálogo y similares). Año·versión -> marca y modelo -> precio contado/anticipo -> km | caja | combustible #}
+<article class="car-card reveal">
+    {% with photos=vehicle.images.all|slice:":6" %}
+    <div class="car-media"{% if photos|length > 1 %} data-card-gallery{% endif %}>
+        <a href="{{ vehicle.get_absolute_url }}" class="car-track" tabindex="-1" aria-hidden="true">
+            {% for photo in photos %}
+                <img src="{{ photo.best_url }}" alt="" loading="lazy" decoding="async">
+            {% empty %}
+                <span class="car-media-empty"><i class="bi bi-car-front"></i></span>
+            {% endfor %}
+        </a>
+        {% if vehicle.status != 'AVAILABLE' or vehicle.condition == '0KM' %}
+        <span class="car-badges">
+            {% if vehicle.status == 'SOLD' %}<span class="badge badge-dark">Vendido</span>{% endif %}
+            {% if vehicle.status == 'RESERVED' %}<span class="badge badge-dark">Reservado</span>{% endif %}
+            {% if vehicle.condition == '0KM' %}<span class="badge">0 km</span>{% endif %}
         </span>
         {% endif %}
-    </a>
+        {% if photos|length > 1 %}
+        <button type="button" class="car-nav car-prev" data-card-prev aria-label="Foto anterior" tabindex="-1"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+        <button type="button" class="car-nav car-next" data-card-next aria-label="Foto siguiente" tabindex="-1"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        <span class="car-dots" aria-hidden="true">{% for photo in photos %}<i{% if forloop.first %} class="is-active"{% endif %}></i>{% endfor %}</span>
+        {% endif %}
+    </div>
+    {% endwith %}
 
-    <button type="button" class="btn-compare-toggle" data-compare-id="{{ vehicle.id }}" aria-pressed="false" aria-label="Agregar {{ vehicle.brand.name }} {{ vehicle.model_name }} al comparador">
-        <i class="bi bi-plus-lg" aria-hidden="true"></i><span>Comparar</span>
-    </button>
-    <div class="card-corporate-body">
-        <span class="card-tagline tnum">{{ vehicle.year }}{% if vehicle.version %} · {{ vehicle.version }}{% endif %}</span>
-        <h3 class="card-vehicle-title">
-            <a href="{{ vehicle.get_absolute_url }}" title="{{ vehicle.title }}" class="stretched-link">{{ vehicle.brand.name }} {{ vehicle.model_name }}</a>
-        </h3>
+    <div class="car-body">
+        <span class="car-meta tnum">{{ vehicle.year }}{% if vehicle.version %} · {{ vehicle.version }}{% endif %}</span>
+        <h3 class="car-title"><a href="{{ vehicle.get_absolute_url }}" title="{{ vehicle.title }}">{{ vehicle.brand.name }} {{ vehicle.model_name }}</a></h3>
 
-        <div class="card-price-row">
-        <div class="card-price-block">
-            <div>
-                <span class="price-currency-tag">Contado</span>
-                <span class="price-amount-corporate">{{ DEALERSHIP_CURRENCY_SYMBOL }} {{ vehicle.formatted_price }}</span>
+        {% if vehicle.status == 'SOLD' %}
+        <p class="car-sold">Vendido{% if vehicle.updated_at %} en {{ vehicle.updated_at|date:"F"|lower }}{% endif %}</p>
+        {% else %}
+        <div class="car-price-row">
+            <div class="car-price tnum">
+                <span class="price">{{ vehicle.price_symbol }} {{ vehicle.formatted_price }}<small>contado</small></span>
+                {% if financing.enabled %}<span class="car-down">Anticipo <span class="long">desde </span>{{ vehicle.price_symbol }} {{ vehicle.formatted_min_down_payment }}</span>{% endif %}
             </div>
-            <div class="card-down-payment tnum">
-                <span class="price-currency-tag">Anticipo desde</span>
-                <span>{{ DEALERSHIP_CURRENCY_SYMBOL }} {{ vehicle.formatted_min_down_payment }}</span>
-            </div>
-        </div>
-        <a href="{% url 'inquiries:whatsapp_redirect' vehicle.id %}" target="_blank" rel="nofollow noopener"
-           class="btn-whatsapp-icon-corporate card-wa-mobile d-md-none"
-           aria-label="Consultar por {{ vehicle.brand.name }} {{ vehicle.model_name }} por WhatsApp">
-            <i class="bi bi-whatsapp"></i>
-        </a>
-        </div>
-
-        <dl class="card-specs-row tnum">
-            <div><dt>Km</dt><dd>{{ vehicle.formatted_km }}</dd></div>
-            <div><dt>Caja</dt><dd>{{ vehicle.get_transmission_display }}</dd></div>
-            <div><dt>Combustible</dt><dd>{{ vehicle.get_fuel_type_display }}</dd></div>
-        </dl>
-
-        <div class="card-actions-row d-none d-md-flex">
-            <a href="{{ vehicle.get_absolute_url }}" class="btn-detail-corporate">Ver ficha</a>
-            <a href="{% url 'inquiries:whatsapp_redirect' vehicle.id %}" target="_blank" rel="nofollow noopener"
-               class="btn-whatsapp-icon-corporate"
-               title="Consultar por {{ vehicle.brand.name }} {{ vehicle.model_name }} por WhatsApp"
-               aria-label="Consultar por {{ vehicle.brand.name }} {{ vehicle.model_name }} por WhatsApp">
-                <i class="bi bi-whatsapp"></i>
+            <a href="{% url 'inquiries:whatsapp_redirect' vehicle.id %}" target="_blank" rel="nofollow noopener" class="car-wa"
+               aria-label="Consultar por {{ vehicle.brand.name }} {{ vehicle.model_name }} por WhatsApp"
+               title="Consultar por WhatsApp">
+                <i class="bi bi-whatsapp" aria-hidden="true"></i>
             </a>
         </div>
-    </div>
 
+        {% endif %}
+
+        <ul class="car-specs tnum" aria-label="Datos clave">
+            <li>{{ vehicle.formatted_km }} km</li>
+            <li><span class="long">{{ vehicle.get_transmission_display }}</span><span class="short">{% if vehicle.transmission == 'AUTOMATICA' %}Aut.{% else %}Man.{% endif %}</span></li>
+            <li>{{ vehicle.get_fuel_type_display }}</li>
+        </ul>
+    </div>
 </article>

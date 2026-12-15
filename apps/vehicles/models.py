@@ -66,7 +66,12 @@ class Vehicle(models.Model):
     version = models.CharField('Versión / Equipamiento', max_length=100, blank=True, help_text='Ej: 2.8 TDI SRV 4x4 MT')
     year = models.PositiveIntegerField('Año', db_index=True)
     mileage = models.PositiveIntegerField('Kilometraje (KM)', db_index=True)
-    price = models.DecimalField('Precio (ARS $)', max_digits=14, decimal_places=2, db_index=True)
+    class Currency(models.TextChoices):
+        ARS = 'ARS', 'Pesos ($)'
+        USD = 'USD', 'Dólares (US$)'
+
+    price = models.DecimalField('Precio', max_digits=14, decimal_places=2, db_index=True)
+    currency = models.CharField('Moneda', max_length=3, choices=Currency.choices, default=Currency.ARS)
 
     fuel_type = models.CharField('Combustible', max_length=20, choices=FuelType.choices, default=FuelType.NAFTA)
     transmission = models.CharField('Transmisión', max_length=20, choices=Transmission.choices, default=Transmission.MANUAL)
@@ -84,6 +89,7 @@ class Vehicle(models.Model):
                                  default=Condition.USADO, db_index=True)
     status = models.CharField('Estado', max_length=20, choices=Status.choices, default=Status.AVAILABLE, db_index=True)
     is_featured = models.BooleanField('En portada', default=False, db_index=True)
+    view_count = models.PositiveIntegerField('Visitas', default=0, editable=False)
 
     short_description = models.CharField('Descripción Corta', max_length=255, blank=True)
     description = models.TextField('Descripción Detallada', blank=True)
@@ -136,7 +142,7 @@ class Vehicle(models.Model):
         """Genera el link directo para consultar por WhatsApp."""
         msg = (
             f"¡Hola Germán Automotores! Me interesa el vehículo: "
-            f"{self.title} ({self.year}) por ${self.formatted_price} ARS "
+            f"{self.title} ({self.year}) por {self.price_symbol} {self.formatted_price} "
             f"(Ref #{self.pk}). ¿Sigue disponible para coordinar una visita en Río Cuarto?"
         )
         encoded_msg = urllib.parse.quote(msg)
@@ -147,6 +153,10 @@ class Vehicle(models.Model):
     def formatted_price(self):
         """Formatea el precio en pesos argentinos."""
         return f"{int(self.price):,}".replace(",", ".")
+
+    @property
+    def price_symbol(self):
+        return 'US$' if self.currency == self.Currency.USD else '$'
 
     @property
     def min_down_payment(self):
@@ -203,12 +213,21 @@ class VehicleImage(models.Model):
 
 class FinancingTerms(models.Model):
     """Condiciones de financiacion (registro unico, editable desde el admin)."""
+    enabled = models.BooleanField(
+        'Mostrar anticipo y cuotas en la página', default=True,
+        help_text='Destildalo si la agencia no trabaja con anticipo ni cuotas: se ocultan el '
+                  '"Anticipo desde", la sección de financiación y las menciones a cuotas. '
+                  'Los autos siguen mostrando su precio.')
     min_down_pct = models.PositiveSmallIntegerField(
         'Anticipo mínimo (%)', default=40,
         help_text='Porcentaje mínimo del precio que se paga como anticipo (efectivo o usado).')
     annual_rate_pct = models.DecimalField(
         'Tasa nominal anual (TNA %)', max_digits=6, decimal_places=2, default=60,
-        help_text='Se usa para estimar la cuota en la calculadora de la ficha.')
+        help_text='Solo se usa para el ejemplo de cuota de esta pantalla.')
+    usd_rate = models.PositiveIntegerField(
+        'Dólar de referencia ($ por US$)', default=1500,
+        help_text='Solo para ordenar y filtrar por precio cuando hay autos en dólares y en pesos. '
+                  'No se muestra en la página. Actualizalo cada tanto.')
     installment_options = models.CharField(
         'Plazos disponibles (cuotas)', max_length=60, default='12,24,36',
         help_text='Separados por coma. Ej: 12,18,24,36')
@@ -222,6 +241,8 @@ class FinancingTerms(models.Model):
         verbose_name_plural = 'Condiciones de financiación'
 
     def __str__(self):
+        if not self.enabled:
+            return "Financiación oculta en la página"
         return f"Anticipo {self.min_down_pct}% · TNA {self.annual_rate_pct}% · {self.installment_options} cuotas"
 
     _cache = None  # (objeto, momento de carga)

@@ -22,7 +22,8 @@ class CoreViewsTestCase(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Germán')
         self.assertContains(response, 'Río Cuarto')
-        self.assertIn('featured_vehicles', response.context)
+        self.assertEqual([v.pk for v in response.context['home_vehicles']], [self.vehicle.pk])
+        self.assertEqual(response.context['body_shortcuts'][0]['count'], 1)
         self.assertIn('brands', response.context)
 
     def test_about_page(self):

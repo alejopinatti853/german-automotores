@@ -6,17 +6,38 @@
 {% block extrastyle %}{{ block.super }}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{% static 'css/admin.css' %}">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/admin.css' %}{% if ASSET_VERSION %}?v={{ ASSET_VERSION }}{% endif %}">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}">
 {% endblock %}
 
-{% block branding %}
-<div id="site-name">
-    <a href="{% url 'admin:index' %}" class="ga-brand">
-        <span class="ga-brand-name">GERMÁN</span>
-        <span class="ga-brand-tag">Panel</span>
+{% block extrahead %}{{ block.super }}
+<script src="{% static 'js/admin_panel.js' %}{% if ASSET_VERSION %}?v={{ ASSET_VERSION }}{% endif %}" defer></script>
+{% endblock %}
+
+{# Encabezado propio: logo, las secciones y salir. Nada más. #}
+{% block header %}
+<header id="header" class="ga-header">
+    <a href="{% url 'admin:index' %}" class="ga-logo" aria-label="Inicio del panel">
+        <span class="ga-logo-top">German</span><span class="ga-logo-main">Automotores</span>
     </a>
-</div>
+    {% if has_permission and ga_nav %}
+    <nav class="ga-nav" aria-label="Secciones del panel">
+        {% for item in ga_nav %}
+        <a href="{{ item.url }}"{% if item.active %} class="is-active" aria-current="page"{% endif %}>{{ item.label }}{% if item.label == 'Consultas' and ga_pending %}<span class="ga-nav-count">{{ ga_pending }}</span>{% endif %}</a>
+        {% endfor %}
+    </nav>
+    <div class="ga-user">
+        <a href="{% url 'core:home' %}" target="_blank" rel="noopener" class="ga-user-link">Ver la página ↗</a>
+        <form id="logout-form" method="post" action="{% url 'admin:logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="ga-user-link">Salir</button>
+        </form>
+    </div>
+    {% endif %}
+</header>
 {% endblock %}
 
-{% block nav-global %}{% endblock %}
+{% block footer %}{% endblock %}

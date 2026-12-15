@@ -11,8 +11,9 @@ class VehicleFilter(django_filters.FilterSet):
     condition = django_filters.ChoiceFilter(choices=Vehicle.Condition.choices, empty_label="0 km y usados")
     min_year = django_filters.NumberFilter(field_name='year', lookup_expr='gte', label='Año desde')
     max_year = django_filters.NumberFilter(field_name='year', lookup_expr='lte', label='Año hasta')
-    min_price = django_filters.NumberFilter(field_name='price', lookup_expr='gte', label='Precio mín.')
-    max_price = django_filters.NumberFilter(field_name='price', lookup_expr='lte', label='Precio máx.')
+    # price_ars: precio en pesos (los autos en dólares, convertidos con el dólar de referencia)
+    min_price = django_filters.NumberFilter(field_name='price_ars', lookup_expr='gte', label='Precio mín.')
+    max_price = django_filters.NumberFilter(field_name='price_ars', lookup_expr='lte', label='Precio máx.')
     max_mileage = django_filters.NumberFilter(field_name='mileage', lookup_expr='lte', label='Máx. KM')
 
     class Meta:

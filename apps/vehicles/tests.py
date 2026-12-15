@@ -110,11 +110,10 @@ class FinancingAndDetailTestCase(TestCase):
         self.assertEqual(FinancingTerms.load().installments, [12, 24, 36])
         self.assertEqual(self.vehicle.min_down_payment, 3000000)
 
-    def test_detail_shows_specs_equipment_and_calculator(self):
+    def test_detail_shows_specs_and_equipment(self):
         response = self.client.get(self.vehicle.get_absolute_url())
         self.assertContains(response, 'Delantera (4x2)')
         self.assertContains(response, 'ABS')
-        self.assertContains(response, 'id="financeCalc"')
         self.assertContains(response, 'Agendá tu test drive')
 
     def test_inquiry_without_message_gets_default(self):
@@ -137,22 +136,52 @@ class Phase5TestCase(TestCase):
         self.assertContains(response, 'property="og:title" content="Fiat Cronos 2021')
         self.assertContains(response, 'property="og:type" content="product"')
 
+    def test_financing_can_be_hidden(self):
+        from apps.vehicles.models import FinancingTerms
+        for url in (reverse('vehicles:catalog'), self.a.get_absolute_url(), reverse('core:home')):
+            self.assertContains(self.client.get(url), 'Anticipo')
+        terms = FinancingTerms.load()
+        terms.enabled = False
+        terms.save()
+        for url in (reverse('vehicles:catalog'), self.a.get_absolute_url(), reverse('core:home'), reverse('core:about')):
+            response = self.client.get(url)
+            self.assertNotContains(response, 'nticipo')
+            self.assertNotContains(response, 'cuotas')
+        # El precio contado se sigue viendo
+        self.assertContains(self.client.get(self.a.get_absolute_url()), '15.000.000')
+
+    def test_card_shows_photo_strip_only_with_several_photos(self):
+        from apps.vehicles.models import VehicleImage
+        VehicleImage.objects.create(vehicle=self.a, external_url='https://example.com/1.jpg', is_cover=True)
+        response = self.client.get(reverse('vehicles:catalog'))
+        self.assertNotContains(response, 'data-card-gallery')
+        VehicleImage.objects.create(vehicle=self.a, external_url='https://example.com/2.jpg')
+        response = self.client.get(reverse('vehicles:catalog'))
+        self.assertContains(response, 'data-card-gallery', count=1)
+        self.assertContains(response, 'https://example.com/2.jpg')
+
     def test_catalog_chips_remove_one_filter(self):
         response = self.client.get(reverse('vehicles:catalog'), {'brand': self.brand.id, 'transmission': 'MANUAL'})
         chips = response.context['active_filters']
         self.assertEqual([c['label'] for c in chips], ['Fiat', 'Manual'])
         self.assertEqual(chips[0]['remove_url'], '?transmission=MANUAL')
 
-    def test_compare_orders_and_marks_best(self):
-        response = self.client.get(reverse('vehicles:compare'), {'ids': f'{self.b.pk},x,{self.a.pk},{self.b.pk}'})
-        self.assertEqual(response.context['vehicles'], [self.b, self.a])
-        price_row = dict(response.context['rows'])['Precio contado']
-        self.assertEqual([best for _, best in price_row], [True, False])
-        self.assertContains(response, 'Fiat Argo')
+    def test_catalog_body_tabs_count_and_keep_other_filters(self):
+        self.a.body_type = 'SEDAN'
+        self.a.save()
+        self.b.body_type = 'HATCHBACK'
+        self.b.save()
+        response = self.client.get(reverse('vehicles:catalog'), {'body_type': 'SEDAN', 'order': 'price_asc'})
+        tabs = {t['label']: t for t in response.context['body_tabs']}
+        self.assertEqual(tabs['Todos']['count'], 2)
+        self.assertTrue(tabs['Sedán']['active'])
+        self.assertEqual(tabs['Hatchback']['url'], '?order=price_asc&body_type=HATCHBACK')
+        self.assertNotIn('Pick-up', tabs)
+        self.assertEqual(len(response.context['vehicles']), 1)
 
-    def test_compare_empty(self):
-        response = self.client.get(reverse('vehicles:compare'))
-        self.assertContains(response, 'Todavía no elegiste autos')
+    def test_old_compare_link_goes_to_catalog(self):
+        response = self.client.get('/catalogo/comparar/?ids=1,2')
+        self.assertRedirects(response, reverse('vehicles:catalog'), fetch_redirect_response=False)
 
 
 class AdminUsabilityTestCase(TestCase):
@@ -190,7 +219,7 @@ class AdminUsabilityTestCase(TestCase):
     def test_add_vehicle_with_multiple_photos_and_auto_title(self):
         data = {
             'brand': self.brand.pk, 'model_name': 'Etios', 'version': 'XLS 1.5', 'year': 2018,
-            'mileage': 70000, 'price': '9500000', 'condition': 'USADO', 'status': 'AVAILABLE',
+            'mileage': 70000, 'price': '9500000', 'currency': 'ARS', 'condition': 'USADO', 'status': 'AVAILABLE',
             'fuel_type': 'NAFTA', 'transmission': 'MANUAL', 'body_type': 'SEDAN', 'doors': 4,
             'title': '', 'images-TOTAL_FORMS': 0, 'images-INITIAL_FORMS': 0,
             'images-MIN_NUM_FORMS': 0, 'images-MAX_NUM_FORMS': 1000,
@@ -203,12 +232,26 @@ class AdminUsabilityTestCase(TestCase):
         self.assertEqual(vehicle.images.count(), 2)
         self.assertEqual(vehicle.images.filter(is_cover=True).count(), 1)
 
-    def test_mark_sold_action(self):
+    def test_mark_sold_from_list_leaves_home(self):
         v = Vehicle.objects.create(brand=self.brand, model_name='Yaris', year=2020, mileage=1, price=Decimal('1'), is_featured=True)
-        self.client.post(reverse('admin:vehicles_vehicle_changelist'),
-                         {'action': 'mark_sold', '_selected_action': [v.pk]})
+        response = self.client.post(reverse('admin:vehicles_vehicle_changelist'), {
+            'form-TOTAL_FORMS': '1', 'form-INITIAL_FORMS': '1', 'form-MIN_NUM_FORMS': '0', 'form-MAX_NUM_FORMS': '1000',
+            'form-0-id': v.pk, 'form-0-status': 'SOLD', 'form-0-is_featured': 'on', '_save': 'Guardar',
+        })
+        self.assertEqual(response.status_code, 302)
         v.refresh_from_db()
         self.assertEqual((v.status, v.is_featured), ('SOLD', False))
+
+    def test_simple_admin_pages(self):
+        Vehicle.objects.create(brand=self.brand, model_name='Yaris', year=2020, mileage=1, price=Decimal('1'))
+        response = self.client.get(reverse('admin:vehicles_vehicle_changelist'))
+        self.assertContains(response, 'class="ga-tabs"')
+        self.assertContains(response, '+ Cargar un auto')
+        self.assertNotContains(response, 'id="changelist-filter"')
+        self.assertContains(self.client.get(reverse('admin:inquiries_inquiry_changelist')), 'Sin responder')
+        response = self.client.get(reverse('admin:vehicles_vehicle_add'))
+        self.assertNotContains(response, 'name="_addanother"')
+        self.assertContains(response, 'class="ga-nav"')
 
     def test_financing_changelist_opens_form(self):
         response = self.client.get(reverse('admin:vehicles_financingterms_changelist'))
@@ -229,3 +272,71 @@ class InquiryWhatsAppNumberTestCase(TestCase):
         }
         for raw, expected in cases.items():
             self.assertEqual(Inquiry(phone=raw).whatsapp_number, expected, raw)
+
+
+class UsefulExtrasTestCase(TestCase):
+    """Dirección, dólares, datos para Google, visitas, vendidos e imagen para Instagram."""
+
+    def setUp(self):
+        from apps.vehicles.models import VehicleImage
+        self.brand = Brand.objects.create(name='Toyota')
+        self.pesos = Vehicle.objects.create(title='Toyota Etios', brand=self.brand, model_name='Etios', year=2018,
+                                            mileage=60000, price=Decimal('15000000'))
+        self.dolares = Vehicle.objects.create(title='Toyota Hilux', brand=self.brand, model_name='Hilux', year=2022,
+                                              mileage=30000, price=Decimal('30000'), currency='USD')
+        VehicleImage.objects.create(vehicle=self.dolares, external_url='https://example.com/a.jpg', is_cover=True)
+
+    def test_address_and_map_on_contact(self):
+        response = self.client.get(reverse('core:contact'))
+        self.assertContains(response, 'Ing. Manuel Pizarro 234')
+        self.assertContains(response, 'output=embed')
+        self.assertContains(response, 'google.com/maps/dir/')
+
+    def test_usd_price_shows_and_sorts_in_pesos(self):
+        response = self.client.get(reverse('vehicles:catalog') + '?order=price_desc')
+        self.assertContains(response, 'US$ 30.000')
+        names = [v.pk for v in response.context['vehicles']]
+        self.assertEqual(names[0], self.dolares.pk)  # 30.000 US$ × 1500 > 15 millones
+        response = self.client.get(reverse('vehicles:catalog') + '?max_price=20000000')
+        self.assertEqual([v.pk for v in response.context['vehicles']], [self.pesos.pk])
+        self.assertIn('US%24%2030.000', self.dolares.get_whatsapp_url())
+
+    def test_google_data_sitemap_and_icons(self):
+        response = self.client.get(self.dolares.get_absolute_url())
+        self.assertContains(response, '"@type": "AutoDealer"')
+        self.assertContains(response, '"@type": "Car"')
+        self.assertContains(response, '"priceCurrency": "USD"')
+        self.assertContains(response, 'img/favicon.svg')
+        home = self.client.get(reverse('core:home'))
+        self.assertContains(home, 'og-default.png')
+        sitemap = self.client.get('/sitemap.xml')
+        self.assertContains(sitemap, self.dolares.get_absolute_url())
+
+    def test_visits_count_once_per_person(self):
+        url = self.pesos.get_absolute_url()
+        self.client.get(url, HTTP_USER_AGENT='Mozilla/5.0')
+        self.client.get(url, HTTP_USER_AGENT='Mozilla/5.0')
+        self.client.get(url, HTTP_USER_AGENT='Googlebot/2.1')
+        self.pesos.refresh_from_db()
+        self.assertEqual(self.pesos.view_count, 1)
+
+    def test_recently_sold_needs_two_with_photos(self):
+        from apps.vehicles.models import VehicleImage
+        self.assertNotContains(self.client.get(reverse('core:home')), 'Vendidos recientemente')
+        self.dolares.status = 'SOLD'
+        self.dolares.save()
+        other = Vehicle.objects.create(title='Toyota Corolla', brand=self.brand, model_name='Corolla', year=2019,
+                                       mileage=1, price=Decimal('1'), status='SOLD')
+        VehicleImage.objects.create(vehicle=other, external_url='https://example.com/b.jpg')
+        response = self.client.get(reverse('core:home'))
+        self.assertContains(response, 'Vendidos recientemente')
+        self.assertContains(response, 'Vendido en')
+
+    def test_instagram_image_page(self):
+        from django.contrib.auth.models import User
+        self.client.force_login(User.objects.create_superuser('a', 'a@a.com', 'x'))
+        response = self.client.get(reverse('admin:vehicles_vehicle_story', args=[self.dolares.pk]))
+        self.assertContains(response, 'storyCanvas')
+        self.assertContains(response, 'US$ 30.000')
+        change = self.client.get(reverse('admin:vehicles_vehicle_change', args=[self.dolares.pk]))
+        self.assertContains(change, 'Imagen para Instagram')
