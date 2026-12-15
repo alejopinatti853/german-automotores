@@ -58,7 +58,8 @@ class Vehicle(models.Model):
         RESERVED = 'RESERVED', 'Reservado'
         SOLD = 'SOLD', 'Vendido'
 
-    title = models.CharField('Título de la publicación', max_length=160, help_text='Ej: Toyota Hilux 2.8 TDI SRV 4x4')
+    title = models.CharField('Título de la publicación', max_length=160, blank=True,
+                             help_text='Si lo dejás vacío se arma solo con marca, modelo y versión.')
     slug = models.SlugField(max_length=190, unique=True, blank=True)
     brand = models.ForeignKey(Brand, on_delete=models.PROTECT, related_name='vehicles', verbose_name='Marca')
     model_name = models.CharField('Modelo', max_length=100, help_text='Ej: Hilux, Gol Trend, Ranger')
@@ -82,7 +83,7 @@ class Vehicle(models.Model):
     condition = models.CharField('Condición', max_length=10, choices=Condition.choices,
                                  default=Condition.USADO, db_index=True)
     status = models.CharField('Estado', max_length=20, choices=Status.choices, default=Status.AVAILABLE, db_index=True)
-    is_featured = models.BooleanField('Destacado en Portada', default=False, db_index=True)
+    is_featured = models.BooleanField('En portada', default=False, db_index=True)
 
     short_description = models.CharField('Descripción Corta', max_length=255, blank=True)
     description = models.TextField('Descripción Detallada', blank=True)
@@ -91,8 +92,8 @@ class Vehicle(models.Model):
     updated_at = models.DateTimeField('Última actualización', auto_now=True)
 
     class Meta:
-        verbose_name = 'Vehículo'
-        verbose_name_plural = 'Vehículos'
+        verbose_name = 'Auto'
+        verbose_name_plural = 'Autos'
         ordering = ['-is_featured', '-created_at']
         indexes = [
             models.Index(fields=['status', 'is_featured', '-created_at']),
@@ -102,7 +103,12 @@ class Vehicle(models.Model):
     def __str__(self):
         return f"{self.title} ({self.year})"
 
+    def build_title(self):
+        return ' '.join(p for p in [self.brand.name, self.model_name, self.version] if p).strip()
+
     def save(self, *args, **kwargs):
+        if not self.title.strip():
+            self.title = self.build_title()
         if not self.slug:
             base_slug = slugify(f"{self.brand.name} {self.model_name} {self.year} {self.version}")
             candidate_slug = base_slug
@@ -171,8 +177,8 @@ class VehicleImage(models.Model):
     image = models.ImageField('Fotografía', upload_to='vehicles/%Y/%m/', blank=True, null=True)
     external_url = models.URLField('URL externa de imagen', blank=True, max_length=500,
                                    help_text='URL externa (Unsplash, Cloudinary, etc.). Se usa si no hay archivo local.')
-    caption = models.CharField('Leyenda / Descripción', max_length=120, blank=True)
-    is_cover = models.BooleanField('Es foto de portada', default=False)
+    caption = models.CharField('Leyenda (opcional)', max_length=120, blank=True)
+    is_cover = models.BooleanField('Portada', default=False)
     order = models.PositiveIntegerField('Orden', default=0)
     created_at = models.DateTimeField(auto_now_add=True)
 

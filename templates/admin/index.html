@@ -1,0 +1,128 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block coltype %}colM{% endblock %}
+{% block bodyclass %}{{ block.super }} dashboard ga-dashboard{% endblock %}
+{% block nav-breadcrumbs %}{% endblock %}
+{% block nav-sidebar %}{% endblock %}
+
+{% block content_title %}<h1>Hola{% if user.first_name %}, {{ user.first_name }}{% endif %}</h1>{% endblock %}
+
+{% block content %}
+<div id="content-main" class="ga-home">
+
+    {% if storage_missing %}
+    <div class="ga-alert">
+        <strong>Las fotos que subas todavía no se guardan.</strong>
+        Falta conectar el almacenamiento de fotos (Supabase Storage) en Vercel. Hasta entonces, cargá las fotos con un link externo.
+    </div>
+    {% endif %}
+
+    <!-- Accesos rápidos -->
+    <div class="ga-quick">
+        {% if perms.vehicles.add_vehicle %}
+        <a href="{% url 'admin:vehicles_vehicle_add' %}" class="ga-btn ga-btn-primary">+ Cargar un auto</a>
+        {% endif %}
+        {% if perms.vehicles.view_vehicle %}
+        <a href="{% url 'admin:vehicles_vehicle_changelist' %}?status__exact=AVAILABLE" class="ga-btn">Ver stock</a>
+        {% endif %}
+        {% if perms.inquiries.view_inquiry %}
+        <a href="{% url 'admin:inquiries_inquiry_changelist' %}?is_contacted__exact=0" class="ga-btn">Consultas sin responder{% if pending_count %} <span class="ga-count">{{ pending_count }}</span>{% endif %}</a>
+        {% endif %}
+        <a href="{% url 'core:home' %}" target="_blank" rel="noopener" class="ga-btn ga-btn-ghost">Ver la página ↗</a>
+    </div>
+
+    {% if stock %}
+    <!-- Resumen de stock -->
+    <dl class="ga-stats">
+        <a href="{% url 'admin:vehicles_vehicle_changelist' %}?status__exact=AVAILABLE"><dt>Disponibles</dt><dd>{{ stock.available }}</dd></a>
+        <a href="{% url 'admin:vehicles_vehicle_changelist' %}?status__exact=RESERVED"><dt>Reservados</dt><dd>{{ stock.reserved }}</dd></a>
+        <a href="{% url 'admin:vehicles_vehicle_changelist' %}?status__exact=SOLD"><dt>Vendidos</dt><dd>{{ stock.sold }}</dd></a>
+        <a href="{% url 'admin:vehicles_vehicle_changelist' %}?is_featured__exact=1&status__exact=AVAILABLE"><dt>En la portada</dt><dd>{{ stock.featured }}</dd></a>
+        {% if clicks_30d is not None %}<div><dt>Clics a WhatsApp · 30 días</dt><dd>{{ clicks_30d }}</dd></div>{% endif %}
+    </dl>
+    {% endif %}
+
+    <div class="ga-grid">
+        {% if pending_inquiries is not None %}
+        <section class="ga-panel ga-panel-wide">
+            <header>
+                <h2>Consultas sin responder</h2>
+                <a href="{% url 'admin:inquiries_inquiry_changelist' %}">Ver todas</a>
+            </header>
+            {% if pending_inquiries %}
+            <ul class="ga-list">
+                {% for q in pending_inquiries %}
+                <li>
+                    <div class="ga-list-main">
+                        <a href="{% url 'admin:inquiries_inquiry_change' q.pk %}" class="ga-list-title">{{ q.full_name }}</a>
+                        <span class="ga-muted">{% if q.vehicle %}{{ q.vehicle.title }} · {% endif %}{{ q.created_at|timesince }}</span>
+                        <span class="ga-snippet">{{ q.message|truncatechars:110 }}</span>
+                    </div>
+                    {% if q.whatsapp_reply_url %}
+                    <a href="{{ q.whatsapp_reply_url }}" target="_blank" rel="noopener" class="ga-btn ga-btn-small ga-btn-primary">Responder por WhatsApp</a>
+                    {% else %}
+                    <span class="ga-muted">{{ q.phone }}</span>
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="ga-empty">Estás al día: no hay consultas pendientes.</p>
+            {% endif %}
+        </section>
+        {% endif %}
+
+        {% if top_vehicles is not None %}
+        <section class="ga-panel">
+            <header><h2>Los más consultados · 30 días</h2></header>
+            {% if top_vehicles %}
+            <ol class="ga-rank">
+                {% for t in top_vehicles %}
+                <li><a href="{% url 'admin:vehicles_vehicle_change' t.vehicle_id %}">{{ t.vehicle__title }} {{ t.vehicle__year }}</a><span>{{ t.total }} clic{{ t.total|pluralize:"s" }}</span></li>
+                {% endfor %}
+            </ol>
+            {% else %}
+            <p class="ga-empty">Todavía no hay clics a WhatsApp este mes.</p>
+            {% endif %}
+        </section>
+        {% endif %}
+
+        {% if stock %}
+        <section class="ga-panel">
+            <header><h2>Para completar</h2></header>
+            {% if no_photos or incomplete %}
+            <ul class="ga-todo">
+                {% for v in no_photos %}<li><a href="{% url 'admin:vehicles_vehicle_change' v.pk %}">{{ v.title }}</a><span class="ga-tag">Sin fotos</span></li>{% endfor %}
+                {% for v in incomplete %}<li><a href="{% url 'admin:vehicles_vehicle_change' v.pk %}">{{ v.title }}</a><span class="ga-tag ga-tag-soft">Falta motor o tracción</span></li>{% endfor %}
+            </ul>
+            {% else %}
+            <p class="ga-empty">Todas las publicaciones tienen fotos y ficha completa.</p>
+            {% endif %}
+        </section>
+        {% endif %}
+
+        {% if financing %}
+        <section class="ga-panel">
+            <header>
+                <h2>Financiación</h2>
+                <a href="{% url 'admin:vehicles_financingterms_changelist' %}">Cambiar</a>
+            </header>
+            <dl class="ga-kv">
+                <div><dt>Anticipo mínimo</dt><dd>{{ financing.min_down_pct }}%</dd></div>
+                <div><dt>Tasa anual (TNA)</dt><dd>{{ financing.annual_rate_pct|floatformat:"-2" }}%</dd></div>
+                <div><dt>Plazos</dt><dd>{{ financing.installment_options }} cuotas</dd></div>
+            </dl>
+        </section>
+        {% endif %}
+    </div>
+
+    <!-- Todas las secciones -->
+    <details class="ga-more">
+        <summary>Todas las secciones del panel</summary>
+        {% include "admin/app_list.html" with app_list=app_list show_changelinks=True %}
+    </details>
+</div>
+{% endblock %}
+
+{% block sidebar %}{% endblock %}

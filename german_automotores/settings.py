@@ -78,7 +78,7 @@ if not DEBUG and not TESTING:
 
 # Application definition
 INSTALLED_APPS = [
-    'django.contrib.admin',
+    'apps.core.apps.GermanAdminConfig',  # admin con panel de inicio propio
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',

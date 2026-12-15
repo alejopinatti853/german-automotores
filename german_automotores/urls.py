@@ -17,8 +17,3 @@ urlpatterns = [
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
     urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
-
-# Personalizacion del encabezado de Django Admin
-admin.site.site_header = "Germán Automotores - Panel de Control"
-admin.site.site_title = "Germán Automotores Admin"
-admin.site.index_title = "Gestión de Catálogo y Consultas"

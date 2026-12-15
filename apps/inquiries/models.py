@@ -1,3 +1,6 @@
+import re
+import urllib.parse
+
 from django.db import models
 from apps.vehicles.models import Vehicle
 
@@ -26,13 +29,44 @@ class Inquiry(models.Model):
     created_at = models.DateTimeField('Fecha de recepción', auto_now_add=True)
 
     class Meta:
-        verbose_name = 'Consulta de Cliente'
-        verbose_name_plural = 'Consultas de Clientes'
+        verbose_name = 'Consulta'
+        verbose_name_plural = 'Consultas'
         ordering = ['-created_at']
 
     def __str__(self):
         veh_str = f" por {self.vehicle.title}" if self.vehicle else ""
         return f"Consulta de {self.full_name}{veh_str} ({self.created_at.strftime('%d/%m/%Y %H:%M')})"
+
+    @property
+    def whatsapp_number(self):
+        """Convierte lo que escribio el cliente al formato de wa.me (549 + area + numero)."""
+        digits = re.sub(r'\D', '', self.phone or '')
+        if digits.startswith('00'):
+            digits = digits[2:]
+        if digits.startswith('549'):
+            pass
+        elif digits.startswith('54'):
+            digits = '549' + digits[2:]
+        else:
+            digits = digits.lstrip('0')
+            # Quita el 15 de celulares escritos como 358 15 1234567
+            if len(digits) == 12:
+                for area_len in (2, 3, 4):
+                    if digits[area_len:area_len + 2] == '15':
+                        digits = digits[:area_len] + digits[area_len + 2:]
+                        break
+            digits = '549' + digits
+        return digits if len(digits) == 13 else ''
+
+    @property
+    def whatsapp_reply_url(self):
+        number = self.whatsapp_number
+        if not number:
+            return ''
+        first_name = (self.full_name or '').split(' ')[0]
+        about = f" por el {self.vehicle.title} {self.vehicle.year}" if self.vehicle else ''
+        text = f"Hola {first_name}, te escribo de Germán Automotores por tu consulta{about}."
+        return f"https://wa.me/{number}?text={urllib.parse.quote(text)}"
 
 
 class WhatsAppClick(models.Model):

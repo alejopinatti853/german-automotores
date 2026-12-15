@@ -153,3 +153,79 @@ class Phase5TestCase(TestCase):
     def test_compare_empty(self):
         response = self.client.get(reverse('vehicles:compare'))
         self.assertContains(response, 'Todavía no elegiste autos')
+
+
+class AdminUsabilityTestCase(TestCase):
+    def setUp(self):
+        import tempfile
+        from django.contrib.auth.models import User
+        from django.test import override_settings
+        self.media = tempfile.mkdtemp()
+        self._override = override_settings(MEDIA_ROOT=self.media)
+        self._override.enable()
+        self.user = User.objects.create_superuser('jefe', 'jefe@example.com', None)
+        self.client.force_login(self.user)
+        self.brand = Brand.objects.create(name='Toyota')
+
+    def tearDown(self):
+        import shutil
+        self._override.disable()
+        shutil.rmtree(self.media, ignore_errors=True)
+
+    def _png(self, name):
+        import io
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        buf = io.BytesIO()
+        Image.new('RGB', (40, 25), (30, 60, 200)).save(buf, 'PNG')
+        return SimpleUploadedFile(name, buf.getvalue(), content_type='image/png')
+
+    def test_dashboard_loads(self):
+        from apps.inquiries.models import Inquiry
+        Inquiry.objects.create(full_name='Ana Pérez', phone='358 15 4123456', message='Hola')
+        response = self.client.get(reverse('admin:index'))
+        self.assertContains(response, 'Consultas sin responder')
+        self.assertContains(response, 'https://wa.me/5493584123456')
+
+    def test_add_vehicle_with_multiple_photos_and_auto_title(self):
+        data = {
+            'brand': self.brand.pk, 'model_name': 'Etios', 'version': 'XLS 1.5', 'year': 2018,
+            'mileage': 70000, 'price': '9500000', 'condition': 'USADO', 'status': 'AVAILABLE',
+            'fuel_type': 'NAFTA', 'transmission': 'MANUAL', 'body_type': 'SEDAN', 'doors': 4,
+            'title': '', 'images-TOTAL_FORMS': 0, 'images-INITIAL_FORMS': 0,
+            'images-MIN_NUM_FORMS': 0, 'images-MAX_NUM_FORMS': 1000,
+            'new_photos': [self._png('a.png'), self._png('b.png')],
+        }
+        response = self.client.post(reverse('admin:vehicles_vehicle_add'), data)
+        self.assertEqual(response.status_code, 302, getattr(response, 'context', None) and response.context['adminform'].form.errors)
+        vehicle = Vehicle.objects.get(model_name='Etios')
+        self.assertEqual(vehicle.title, 'Toyota Etios XLS 1.5')
+        self.assertEqual(vehicle.images.count(), 2)
+        self.assertEqual(vehicle.images.filter(is_cover=True).count(), 1)
+
+    def test_mark_sold_action(self):
+        v = Vehicle.objects.create(brand=self.brand, model_name='Yaris', year=2020, mileage=1, price=Decimal('1'), is_featured=True)
+        self.client.post(reverse('admin:vehicles_vehicle_changelist'),
+                         {'action': 'mark_sold', '_selected_action': [v.pk]})
+        v.refresh_from_db()
+        self.assertEqual((v.status, v.is_featured), ('SOLD', False))
+
+    def test_financing_changelist_opens_form(self):
+        response = self.client.get(reverse('admin:vehicles_financingterms_changelist'))
+        self.assertEqual(response.status_code, 302)
+        self.assertContains(self.client.get(response.url), 'Ejemplo con estos valores')
+
+
+class InquiryWhatsAppNumberTestCase(TestCase):
+    def test_number_formats(self):
+        from apps.inquiries.models import Inquiry
+        cases = {
+            '358 15 4123456': '5493584123456',
+            '0358-154123456': '5493584123456',
+            '3584123456': '5493584123456',
+            '+54 9 358 412-3456': '5493584123456',
+            '011 15 2345 6789': '5491123456789',
+            '123': '',
+        }
+        for raw, expected in cases.items():
+            self.assertEqual(Inquiry(phone=raw).whatsapp_number, expected, raw)
