@@ -195,7 +195,7 @@ class Command(BaseCommand):
                     break
 
             photo_list = VEHICLE_PHOTOS.get(key, FALLBACK_PHOTOS)
-            self.stdout.write(f"\n  {vehicle.title} → {len(photo_list)} fotos (external_url)")
+            self.stdout.write(f"\n  {vehicle.title} -> {len(photo_list)} fotos (external_url)")
 
             # Eliminar imágenes anteriores
             vehicle.images.all().delete()

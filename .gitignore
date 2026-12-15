@@ -42,3 +42,7 @@ media/
 .idea/
 *.swp
 *.swo
+
+# Static recolectados y Vercel CLI
+staticfiles/
+.vercel/

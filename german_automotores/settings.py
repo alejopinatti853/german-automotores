@@ -53,6 +53,13 @@ RENDER_EXTERNAL_HOSTNAME = os.getenv('RENDER_EXTERNAL_HOSTNAME')
 if RENDER_EXTERNAL_HOSTNAME:
     ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
 
+# Vercel define estas variables en cada deploy (produccion, previews y ramas).
+ON_VERCEL = bool(os.getenv('VERCEL'))
+for vercel_var in ('VERCEL_URL', 'VERCEL_BRANCH_URL', 'VERCEL_PROJECT_PRODUCTION_URL'):
+    vercel_host = os.getenv(vercel_var, '').strip()
+    if vercel_host and vercel_host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(vercel_host)
+
 # Origenes confiables para formularios POST (necesario con HTTPS en Django 4+).
 # Si no se definen, se derivan de ALLOWED_HOSTS.
 CSRF_TRUSTED_ORIGINS = env_list('CSRF_TRUSTED_ORIGINS') or [
@@ -136,7 +143,8 @@ if DATABASE_URL:
         DATABASES = {
             'default': dj_database_url.config(
                 default=DATABASE_URL,
-                conn_max_age=600,
+                # En Vercel (serverless) cada instancia vive poco: conexiones cortas.
+                conn_max_age=int(os.getenv('DB_CONN_MAX_AGE', '0' if ON_VERCEL else '600')),
                 conn_health_checks=True,
             )
         }
@@ -144,14 +152,17 @@ if DATABASE_URL:
         if 'postgresql' in DATABASES['default']['ENGINE']:
             DATABASES['default'].setdefault('OPTIONS', {})
             DATABASES['default']['OPTIONS']['sslmode'] = 'require'
+            # El pooler de Supabase en modo Transaction (puerto 6543) no soporta
+            # cursores del lado del servidor ni sentencias preparadas.
+            if str(DATABASES['default'].get('PORT')) == '6543':
+                DATABASES['default']['DISABLE_SERVER_SIDE_CURSORS'] = True
+                DATABASES['default']['OPTIONS']['prepare_threshold'] = None
     except Exception as e:
-        print(f"[German Automotores] Error configurando Supabase, usando SQLite fallback: {e}")
-        DATABASES = {
-            'default': {
-                'ENGINE': 'django.db.backends.sqlite3',
-                'NAME': BASE_DIR / 'db.sqlite3',
-            }
-        }
+        # Nunca caer en SQLite en silencio: en produccion eso perderia datos.
+        raise ImproperlyConfigured(
+            f'DATABASE_URL invalida ({e}). Revisá que la contraseña no tenga corchetes '
+            'ni caracteres especiales sin codificar.'
+        ) from None
 else:
     DATABASES = {
         'default': {

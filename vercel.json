@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "german_automotores/wsgi.py": {
+      "maxDuration": 30,
+      "excludeFiles": "{media/**,db.sqlite3,.venv/**,**/tests.py}"
+    }
+  }
+}
