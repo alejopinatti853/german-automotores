@@ -26,11 +26,11 @@
     {% if has_permission and ga_nav %}
     <nav class="ga-nav" aria-label="Secciones del panel">
         {% for item in ga_nav %}
-        <a href="{{ item.url }}"{% if item.active %} class="is-active" aria-current="page"{% endif %}>{{ item.label }}{% if item.label == 'Consultas' and ga_pending %}<span class="ga-nav-count">{{ ga_pending }}</span>{% endif %}</a>
+        <a href="{{ item.url }}"{% if item.active %} class="is-active" aria-current="page"{% endif %}>{% include 'admin/_ga_icon.html' with name=item.icon %}<span class="ga-nav-label">{{ item.label }}</span>{% if item.label == 'Consultas' and ga_pending %}<span class="ga-nav-count">{{ ga_pending }}</span>{% endif %}</a>
         {% endfor %}
     </nav>
     <div class="ga-user">
-        <a href="{% url 'core:home' %}" target="_blank" rel="noopener" class="ga-user-link">Ver la página ↗</a>
+        <a href="{% url 'core:home' %}" target="_blank" rel="noopener" class="ga-user-link"><span class="ga-hide-mobile">Ver la página</span><span class="ga-show-mobile">Ver página</span> ↗</a>
         <form id="logout-form" method="post" action="{% url 'admin:logout' %}">
             {% csrf_token %}
             <button type="submit" class="ga-user-link">Salir</button>

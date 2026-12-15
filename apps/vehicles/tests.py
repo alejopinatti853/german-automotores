@@ -214,7 +214,7 @@ class AdminUsabilityTestCase(TestCase):
         Inquiry.objects.create(full_name='Ana Pérez', phone='358 15 4123456', message='Hola')
         response = self.client.get(reverse('admin:index'))
         self.assertContains(response, 'Consultas sin responder')
-        self.assertContains(response, 'https://wa.me/5493584123456')
+        self.assertContains(response, '/responder/')
 
     def test_add_vehicle_with_multiple_photos_and_auto_title(self):
         data = {
@@ -340,3 +340,23 @@ class UsefulExtrasTestCase(TestCase):
         self.assertContains(response, 'US$ 30.000')
         change = self.client.get(reverse('admin:vehicles_vehicle_change', args=[self.dolares.pk]))
         self.assertContains(change, 'Imagen para Instagram')
+
+
+class MobileAdminTestCase(TestCase):
+    def setUp(self):
+        from django.contrib.auth.models import User
+        from apps.inquiries.models import Inquiry
+        self.client.force_login(User.objects.create_superuser('m', 'm@m.com', 'x'))
+        self.inquiry = Inquiry.objects.create(full_name='Ana', phone='3584123456', message='Hola')
+
+    def test_reply_opens_whatsapp_and_marks_answered(self):
+        response = self.client.get(reverse('admin:inquiries_inquiry_reply', args=[self.inquiry.pk]))
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response.url.startswith('https://wa.me/5493584123456'))
+        self.inquiry.refresh_from_db()
+        self.assertTrue(self.inquiry.is_contacted)
+
+    def test_nav_has_icons_for_the_phone_bar(self):
+        response = self.client.get(reverse('admin:index'))
+        self.assertContains(response, 'class="ga-nav-icon"')
+        self.assertContains(response, reverse('admin:inquiries_inquiry_reply', args=[self.inquiry.pk]))

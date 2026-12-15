@@ -55,7 +55,7 @@
                         <span class="ga-snippet">{{ q.message|truncatechars:90 }}</span>
                     </div>
                     {% if q.whatsapp_reply_url %}
-                    <a href="{{ q.whatsapp_reply_url }}" target="_blank" rel="noopener" class="ga-btn ga-btn-small ga-btn-wa">Responder</a>
+                    <a href="{% url 'admin:inquiries_inquiry_reply' q.pk %}" target="_blank" rel="noopener" class="ga-btn ga-btn-small ga-btn-wa">Responder</a>
                     {% else %}
                     <span class="ga-muted">{{ q.phone }}</span>
                     {% endif %}

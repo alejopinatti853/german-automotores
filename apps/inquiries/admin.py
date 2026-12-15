@@ -1,4 +1,6 @@
 from django.contrib import admin, messages
+from django.shortcuts import get_object_or_404, redirect
+from django.urls import path, reverse
 from django.utils.html import format_html
 from django.utils.timesince import timesince
 
@@ -22,6 +24,7 @@ class PendingFilter(admin.SimpleListFilter):
 class InquiryAdmin(admin.ModelAdmin):
     list_display = ['state', 'client', 'vehicle_link', 'short_message', 'when', 'reply_button']
     list_display_links = ['client']
+    list_display_links = ['client']
     change_list_template = 'admin/ga_change_list.html'
     list_filter = [PendingFilter]
     search_fields = ['full_name', 'phone', 'email', 'message', 'vehicle__title']
@@ -35,15 +38,33 @@ class InquiryAdmin(admin.ModelAdmin):
         ('Consulta', {'fields': ('vehicle', 'message', ('source', 'created_at'))}),
         ('Seguimiento', {
             'fields': ('is_contacted', 'notes'),
-            'description': 'Marcala como contactada cuando le respondas. Las notas solo las ven los asesores.',
+            'description': 'Al tocar "Responder" queda marcada como contactada. Las notas solo las ven los asesores.',
         }),
     )
 
     def has_add_permission(self, request):
         return False  # las consultas llegan desde la página
 
+    def get_urls(self):
+        reply = path('<int:pk>/responder/', self.admin_site.admin_view(self.reply_view), name='inquiries_inquiry_reply')
+        return [reply] + super().get_urls()
+
+    def reply_view(self, request, pk):
+        """Abre WhatsApp con el cliente y deja la consulta como respondida (un toque desde el celular)."""
+        inquiry = get_object_or_404(Inquiry, pk=pk)
+        url = inquiry.whatsapp_reply_url
+        if not url or not self.has_view_permission(request, inquiry):
+            return redirect('admin:inquiries_inquiry_change', pk)
+        if not inquiry.is_contacted and self.has_change_permission(request, inquiry):
+            Inquiry.objects.filter(pk=pk).update(is_contacted=True)
+        return redirect(url)
+
     def changeform_view(self, request, object_id=None, form_url='', extra_context=None):
-        context = {'show_save_and_add_another': False, **(extra_context or {})}
+        context = {'show_save_and_add_another': False, 'title': 'Consulta', **(extra_context or {})}
+        if object_id:
+            inquiry = self.get_object(request, object_id)
+            if inquiry:
+                context.setdefault('subtitle', f'{inquiry.full_name} · {timesince(inquiry.created_at).split(",")[0]}')
         return super().changeform_view(request, object_id, form_url, context)
 
     def changelist_view(self, request, extra_context=None):
@@ -81,7 +102,7 @@ class InquiryAdmin(admin.ModelAdmin):
 
     def vehicle_link(self, obj):
         if not obj.vehicle:
-            return '—'
+            return format_html('<span class="ga-muted ga-no-car">—</span>')
         return format_html('<a href="{}" target="_blank" rel="noopener">{} {}</a>',
                            obj.vehicle.get_absolute_url(), obj.vehicle.title, obj.vehicle.year)
     vehicle_link.short_description = 'Auto'
@@ -95,8 +116,9 @@ class InquiryAdmin(admin.ModelAdmin):
         url = obj.whatsapp_reply_url if obj else ''
         if not url:
             return format_html('<span class="ga-muted">Revisá el teléfono: no parece un celular válido.</span>')
-        return format_html('<a class="ga-btn ga-btn-small ga-btn-wa" href="{}" target="_blank" rel="noopener">'
-                           'Responder</a>', url)
+        return format_html('<a class="ga-btn ga-btn-small ga-btn-wa" href="{}" target="_blank" rel="noopener" '
+                           'title="Abre WhatsApp y la marca como respondida">Responder</a>',
+                           reverse('admin:inquiries_inquiry_reply', args=[obj.pk]))
     reply_button.short_description = ''
 
     @admin.action(description='Marcar como respondidas')
