@@ -7,7 +7,8 @@ class VehicleFilter(django_filters.FilterSet):
     brand = django_filters.ModelChoiceFilter(queryset=Brand.objects.all(), empty_label="Todas las marcas")
     fuel_type = django_filters.ChoiceFilter(choices=Vehicle.FuelType.choices, empty_label="Cualquier combustible")
     transmission = django_filters.ChoiceFilter(choices=Vehicle.Transmission.choices, empty_label="Cualquier caja")
-    body_type = django_filters.ChoiceFilter(choices=Vehicle.BodyType.choices, empty_label="Cualquier carrocería")
+    body_type = django_filters.ChoiceFilter(choices=Vehicle.BodyType.choices, empty_label="Cualquier tipo")
+    kind = django_filters.ChoiceFilter(choices=[('AUTO', 'Autos'), ('MOTO', 'Motos')], method='filter_kind')
     condition = django_filters.ChoiceFilter(choices=Vehicle.Condition.choices, empty_label="0 km y usados")
     min_year = django_filters.NumberFilter(field_name='year', lookup_expr='gte', label='Año desde')
     max_year = django_filters.NumberFilter(field_name='year', lookup_expr='lte', label='Año hasta')
@@ -19,6 +20,13 @@ class VehicleFilter(django_filters.FilterSet):
     class Meta:
         model = Vehicle
         fields = ['brand', 'fuel_type', 'transmission', 'body_type', 'condition']
+
+    def filter_kind(self, queryset, name, value):
+        if value == 'MOTO':
+            return queryset.filter(body_type__in=Vehicle.MOTO_TYPES)
+        if value == 'AUTO':
+            return queryset.exclude(body_type__in=Vehicle.MOTO_TYPES)
+        return queryset
 
     def filter_search(self, queryset, name, value):
         if not value:

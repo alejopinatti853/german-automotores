@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+
+{% block title %}No encontramos esa página | {{ DEALERSHIP_NAME }}{% endblock %}
+{% block meta_description %}La página que buscabas no existe o la unidad ya no está publicada.{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="wrap error-page">
+        <h1 class="page-title">No encontramos esa página</h1>
+        <p class="lead">Puede que el link esté mal escrito o que la unidad ya se haya vendido y no esté más publicada.</p>
+        <div class="error-actions">
+            <a href="{% url 'vehicles:catalog' %}" class="btn btn-dark">Ver el stock</a>
+            <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}?text={% filter urlencode %}Hola {{ DEALERSHIP_NAME }}, estaba buscando una unidad en la web y no lo encontré.{% endfilter %}"
+               target="_blank" rel="noopener" class="btn btn-line"><i class="bi bi-whatsapp" aria-hidden="true"></i> Preguntar por WhatsApp</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

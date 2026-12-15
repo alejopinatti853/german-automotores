@@ -23,7 +23,7 @@ class GermanAdminSite(admin.AdminSite):
         path = request.path
         items = [('Inicio', reverse('admin:index'), path == reverse('admin:index'))]
         sections = [
-            ('Autos', 'vehicles.view_vehicle', 'admin:vehicles_vehicle_changelist', ['/vehicles/vehicle/', '/vehicles/brand/']),
+            ('Autos y motos', 'vehicles.view_vehicle', 'admin:vehicles_vehicle_changelist', ['/vehicles/vehicle/', '/vehicles/brand/']),
             ('Consultas', 'inquiries.view_inquiry', 'admin:inquiries_inquiry_changelist', ['/inquiries/']),
             ('Financiación', 'vehicles.view_financingterms', 'admin:vehicles_financingterms_changelist', ['/vehicles/financingterms/']),
             ('Usuarios', 'auth.view_user', 'admin:auth_user_changelist', ['/auth/']),
@@ -31,7 +31,7 @@ class GermanAdminSite(admin.AdminSite):
         for label, perm, url_name, prefixes in sections:
             if user.has_perm(perm):
                 items.append((label, reverse(url_name), any(p in path for p in prefixes)))
-        icons = {'Inicio': 'home', 'Autos': 'car', 'Consultas': 'chat', 'Financiación': 'money', 'Usuarios': 'users'}
+        icons = {'Inicio': 'home', 'Autos y motos': 'car', 'Consultas': 'chat', 'Financiación': 'money', 'Usuarios': 'users'}
         context['ga_nav'] = [{'label': l, 'url': u, 'active': a, 'icon': icons.get(l, '')} for l, u, a in items]
         if user.has_perm('inquiries.view_inquiry'):
             from apps.inquiries.models import Inquiry
@@ -60,7 +60,7 @@ class GermanAdminSite(admin.AdminSite):
             data.update({
                 'stock': counts,
                 'no_photos': active.filter(images__isnull=True).select_related('brand')[:5],
-                'incomplete_count': active.filter(Q(engine='') | Q(traction='')).count(),
+                'incomplete_count': active.filter(Vehicle.incomplete_q()).count(),
             })
         if user.has_perm('inquiries.view_inquiry'):
             # Los clics viejos de WhatsApp (antes guardados como consulta) ya se cuentan aparte

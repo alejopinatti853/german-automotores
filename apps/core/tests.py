@@ -65,3 +65,41 @@ class DemoModeTestCase(TestCase):
             self.assertNotContains(response, 'Versión de demostración')
             self.assertFalse(response.has_header('X-Robots-Tag'))
             self.assertContains(self.client.get('/robots.txt'), 'Disallow: /admin/')
+
+
+class HeroCarouselTestCase(TestCase):
+    def test_home_shows_several_cars_in_carousel(self):
+        from apps.vehicles.models import Brand, Vehicle, VehicleImage
+        brand = Brand.objects.create(name='Fiat')
+        for i in range(3):
+            v = Vehicle.objects.create(title=f'Fiat Cronos {i}', brand=brand, model_name=f'Cronos {i}', year=2020 + i,
+                                       mileage=1000, price=1000000, status=Vehicle.Status.AVAILABLE)
+            VehicleImage.objects.create(vehicle=v, external_url=f'https://example.com/{i}.jpg', is_cover=True)
+        response = self.client.get('/')
+        self.assertEqual(len(response.context['hero_vehicles']), 3)
+        self.assertContains(response, 'data-hero-carousel')
+        self.assertContains(response, 'data-hero-go="2"')
+
+
+class AntislopFixesTestCase(TestCase):
+    def test_404_page_offers_catalog_and_whatsapp(self):
+        response = self.client.get('/esta-pagina-no-existe/')
+        self.assertEqual(response.status_code, 404)
+        self.assertContains(response, 'No encontramos esa página', status_code=404)
+        self.assertContains(response, '/catalogo/', status_code=404)
+        self.assertContains(response, 'wa.me/', status_code=404)
+
+    def test_500_page_renders_without_site_context(self):
+        from django.template.loader import render_to_string
+        html = render_to_string('500.html')
+        self.assertIn('Algo falló de nuestro lado', html)
+        self.assertIn('href="/"', html)
+
+    def test_carousel_has_pause_button(self):
+        from apps.vehicles.models import Brand, Vehicle, VehicleImage
+        brand = Brand.objects.create(name='Ford')
+        for i in range(2):
+            v = Vehicle.objects.create(title=f'Ford Ka {i}', brand=brand, model_name=f'Ka {i}', year=2019,
+                                       mileage=1000, price=1000000, status=Vehicle.Status.AVAILABLE)
+            VehicleImage.objects.create(vehicle=v, external_url=f'https://example.com/{i}.jpg', is_cover=True)
+        self.assertContains(self.client.get('/'), 'data-hero-pause')

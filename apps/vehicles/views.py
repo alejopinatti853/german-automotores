@@ -51,6 +51,8 @@ class VehicleListView(FilterView):
         context['total_results'] = self.filterset.qs.count() if hasattr(self, 'filterset') else 0
         context['active_filters'] = self._active_filters()
         context['body_tabs'] = self._body_tabs()
+        context['page_title'] = self._page_title()
+        context['in_motos'] = context['page_title'] == 'Motos en stock'
         context['condition_tabs'] = self._condition_tabs()
         context['advanced_filter_count'] = sum(
             1 for key in ['search', 'brand', 'min_year', 'max_year', 'fuel_type', 'transmission', 'max_price']
@@ -58,13 +60,14 @@ class VehicleListView(FilterView):
         )
         return context
 
-    def _url_with(self, key, value):
-        """URL del catálogo con un parámetro cambiado (o quitado) y sin página."""
+    def _url_with(self, key, value, **more):
+        """URL del catálogo con parámetros cambiados (o quitados, con None) y sin página."""
         params = self.request.GET.copy()
         params.pop('page', None)
-        params.pop(key, None)
-        if value:
-            params[key] = value
+        for k, v in {key: value, **more}.items():
+            params.pop(k, None)
+            if v:
+                params[k] = v
         query = params.urlencode()
         return '?' + query if query else self.request.path
 
@@ -76,16 +79,41 @@ class VehicleListView(FilterView):
         return {row[field]: row['n'] for row in qs.values(field).annotate(n=Count('id'))}
 
     def _body_tabs(self):
-        """Accesos rápidos por carrocería, solo los tipos que hay en stock."""
-        counts = self._counts_without('body_type', 'body_type')
+        """Accesos rápidos por tipo, solo los que hay en stock. Las motos van juntas en "Motos";
+        adentro de Motos se ven sus tipos (calle, enduro, scooter)."""
+        data = self.request.GET.copy()
+        data.pop('kind', None)
+        data.pop('body_type', None)
+        qs = VehicleFilter(data, queryset=self.get_queryset()).qs.order_by()
+        counts = {row['body_type']: row['n'] for row in qs.values('body_type').annotate(n=Count('id'))}
         current = self.request.GET.get('body_type', '')
+        in_motos = self.request.GET.get('kind') == 'MOTO' or current in Vehicle.MOTO_TYPES
+        moto_count = sum(n for value, n in counts.items() if value in Vehicle.MOTO_TYPES)
+
         tabs = [{'label': 'Todos', 'value': '', 'count': sum(counts.values()),
-                 'url': self._url_with('body_type', None), 'active': not current}]
+                 'url': self._url_with('body_type', None, kind=None),
+                 'active': not current and not self.request.GET.get('kind')}]
+        moto_tab = {'label': 'Motos', 'value': '', 'count': moto_count,
+                    'url': self._url_with('body_type', None, kind='MOTO'), 'active': in_motos and not current}
         for value, label in Vehicle.BodyType.choices:
-            if counts.get(value) or current == value:
-                tabs.append({'label': label, 'value': value, 'count': counts.get(value, 0),
-                             'url': self._url_with('body_type', value), 'active': current == value})
+            is_moto = value in Vehicle.MOTO_TYPES
+            if is_moto != in_motos or not (counts.get(value) or current == value):
+                continue
+            tabs.append({'label': label, 'value': value, 'count': counts.get(value, 0),
+                         'url': self._url_with('body_type', value, kind='MOTO' if is_moto else None),
+                         'active': current == value})
+        if moto_count or in_motos:
+            tabs.insert(1 if in_motos else len(tabs), moto_tab)
         return tabs
+
+    def _page_title(self):
+        kind = self.request.GET.get('kind')
+        body = self.request.GET.get('body_type', '')
+        if kind == 'MOTO' or body in Vehicle.MOTO_TYPES:
+            return 'Motos en stock'
+        if kind == 'AUTO' or body:
+            return 'Autos en stock'
+        return 'Autos y motos en stock'
 
     def _condition_tabs(self):
         current = self.request.GET.get('condition', '')
@@ -101,9 +129,10 @@ class VehicleListView(FilterView):
             'transmission': dict(Vehicle.Transmission.choices),
             'body_type': dict(Vehicle.BodyType.choices),
             'condition': dict(Vehicle.Condition.choices),
+            'kind': {'AUTO': 'Autos', 'MOTO': 'Motos'},
         }
         chips = []
-        for key in ['search', 'brand', 'condition', 'body_type', 'min_year', 'max_year',
+        for key in ['search', 'brand', 'condition', 'kind', 'body_type', 'min_year', 'max_year',
                     'fuel_type', 'transmission', 'max_price']:
             value = params.get(key, '').strip()
             if not value:
@@ -174,6 +203,6 @@ class VehicleDetailView(DetailView):
             .filter(brand=vehicle.brand)
             .exclude(pk=vehicle.pk)
             .select_related('brand')
-            .prefetch_related('images')[:4]
+            .prefetch_related('images')[:3]
         )
         return context

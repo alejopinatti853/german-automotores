@@ -1,17 +1,17 @@
 {% extends 'base.html' %}
 
-{% block title %}Autos en stock | {{ DEALERSHIP_NAME }}{% endblock %}
-{% block meta_description %}Autos usados y 0 km en stock en {{ DEALERSHIP_CITY }}, con precio{% if financing.enabled %} contado y anticipo{% endif %}. Filtrá por tipo, marca, año y precio.{% endblock %}
+{% block title %}{{ page_title }} | {{ DEALERSHIP_NAME }}{% endblock %}
+{% block meta_description %}Autos y motos usados y 0 km en stock en {{ DEALERSHIP_CITY }}, con precio{% if financing.enabled %} contado y anticipo{% endif %}. Filtrá por tipo, marca, año y precio.{% endblock %}
 
 {% block content %}
 <header class="wrap page-head">
-    <h1 class="page-title">Autos en stock<sup class="tnum">{{ total_results }}</sup></h1>
+    <h1 class="page-title">{{ page_title }}<sup class="tnum">{{ total_results }}</sup></h1>
     <p class="page-sub">{% if financing.enabled %}Precio contado y anticipo{% else %}Precio publicado{% endif %} en cada unidad. Consultá por WhatsApp con un toque.</p>
 </header>
 
 <div class="toolbar">
     <div class="wrap toolbar-inner">
-        <nav class="chips" aria-label="Tipo de auto">
+        <nav class="chips" aria-label="Tipo de unidad">
             {% for tab in body_tabs %}
             <a href="{{ tab.url }}" class="chip{% if tab.active %} is-active{% endif %}"{% if tab.active %} aria-current="page"{% endif %}>{{ tab.label }} <small class="tnum">{{ tab.count }}</small></a>
             {% endfor %}
@@ -56,11 +56,11 @@
     </div>
     {% else %}
     <div class="empty">
-        <h2 class="section-title">No hay autos con esos filtros</h2>
+        <h2 class="section-title">No hay unidades con esos filtros</h2>
         <p>Probá quitar alguno o ampliar el año o el precio. Si buscás algo puntual, avisanos: entran unidades todas las semanas.</p>
         <div class="actions">
             <a href="{% url 'vehicles:catalog' %}" class="btn btn-dark">Ver todo el stock</a>
-            <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}?text={% filter urlencode %}Hola, estoy buscando un auto que no encontré en la web:{% endfilter %}" target="_blank" rel="noopener" class="btn btn-line">Avisame si entra</a>
+            <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}?text={% filter urlencode %}Hola, estoy buscando una unidad que no encontré en la web:{% endfilter %}" target="_blank" rel="noopener" class="btn btn-line">Avisame si entra</a>
         </div>
     </div>
     {% endif %}
@@ -111,6 +111,7 @@
                     <input id="f-price" type="number" name="max_price" class="input tnum" placeholder="30000000" step="500000" value="{{ request.GET.max_price|default:'' }}">
                 </div>
                 <div class="row-2">
+                    {% if not in_motos %}
                     <div class="field">
                         <label class="label" for="f-trans">Caja</label>
                         <select id="f-trans" name="transmission" class="select">
@@ -119,6 +120,7 @@
                             <option value="AUTOMATICA" {% if request.GET.transmission == 'AUTOMATICA' %}selected{% endif %}>Automática</option>
                         </select>
                     </div>
+                    {% endif %}
                     <div class="field">
                         <label class="label" for="f-fuel">Combustible</label>
                         <select id="f-fuel" name="fuel_type" class="select">
@@ -149,6 +151,7 @@
                     </div>
                 </div>
                 {% if current_order %}<input type="hidden" name="order" value="{{ current_order }}">{% endif %}
+                {% if request.GET.kind %}<input type="hidden" name="kind" value="{{ request.GET.kind }}">{% endif %}
             </div>
             <div class="drawer-foot">
                 <button type="submit" class="btn btn-dark btn-block">Ver resultados</button>

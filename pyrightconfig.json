@@ -1,0 +1,17 @@
+{
+  "venvPath": ".",
+  "venv": ".venv",
+  "include": ["apps", "german_automotores"],
+  "exclude": ["**/migrations", "**/__pycache__", ".venv", "staticfiles", "media"],
+  "typeCheckingMode": "basic",
+  "reportAttributeAccessIssue": "none",
+  "reportArgumentType": "none",
+  "reportAssignmentType": "none",
+  "reportCallIssue": "none",
+  "reportIndexIssue": "none",
+  "reportFunctionMemberAccess": "none",
+  "reportIncompatibleVariableOverride": "none",
+  "reportOptionalMemberAccess": "none",
+  "reportOperatorIssue": "none",
+  "reportTypedDictNotRequiredAccess": "none"
+}

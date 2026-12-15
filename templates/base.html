@@ -4,26 +4,26 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}{{ DEALERSHIP_NAME }} | Autos usados y 0 km en Río Cuarto{% endblock %}</title>
+    <title>{% block title %}{{ DEALERSHIP_NAME }} | Autos y motos usados y 0 km en Río Cuarto{% endblock %}</title>
 
     <!-- Tipografías: Space Grotesk (títulos y precios) + DM Sans (texto) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
     <!-- Íconos (carga sin bloquear) -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" media="print" onload="this.media='all'">
 
     <link rel="stylesheet" href="{% static 'css/style.css' %}{% if ASSET_VERSION %}?v={{ ASSET_VERSION }}{% endif %}">
 
     <!-- Descripción y vista previa al compartir (WhatsApp, Facebook, Instagram) -->
-    {% with default_desc="Autos usados y 0 km en Río Cuarto. Tomamos tu usado como parte de pago." %}
+    {% with default_desc="Autos y motos usados y 0 km en Río Cuarto. Tomamos tu usado como parte de pago." %}
     <meta name="description" content="{% block meta_description %}{{ default_desc }}{% endblock %}">
     <link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
     <meta property="og:site_name" content="{{ DEALERSHIP_NAME }}">
     <meta property="og:locale" content="es_AR">
     <meta property="og:type" content="{% block og_type %}website{% endblock %}">
     <meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
-    <meta property="og:title" content="{% block og_title %}{{ DEALERSHIP_NAME }} · Autos en {{ DEALERSHIP_CITY }}{% endblock %}">
+    <meta property="og:title" content="{% block og_title %}{{ DEALERSHIP_NAME }}, autos y motos en {{ DEALERSHIP_CITY }}{% endblock %}">
     <meta property="og:description" content="{% block og_description %}{{ default_desc }}{% endblock %}">
     {% endwith %}
     <meta property="og:image" content="{% if og_image %}{{ og_image }}{% else %}{{ request.scheme }}://{{ request.get_host }}{% static 'img/og-default.png' %}{% endif %}">
@@ -32,8 +32,8 @@
     <meta name="theme-color" content="#FFFFFF">
 
     <!-- Ícono del sitio (pestaña, favoritos y pantalla de inicio del celular) -->
-    <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
     <link rel="icon" href="{% static 'img/favicon-32.png' %}" type="image/png" sizes="32x32">
+    <link rel="icon" href="{% static 'img/favicon-64.png' %}" type="image/png" sizes="64x64">
     <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}">
 
     <!-- Datos de la agencia para Google -->
@@ -44,10 +44,11 @@
     {% block extra_head %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}">
+<a href="#main" class="skip-link">Saltar al contenido</a>
 
     {% if DEMO_MODE %}
     <div class="demo-line" role="note">
-        <span class="hide-sm">Propuesta para {{ DEALERSHIP_NAME }} · </span>Versión de demostración: autos, precios y condiciones de ejemplo
+        <span class="hide-sm">Propuesta para {{ DEALERSHIP_NAME }}. </span>Versión de demostración: unidades, precios y condiciones de ejemplo
     </div>
     {% endif %}
 
@@ -59,7 +60,7 @@
 
             {% with url_name=request.resolver_match.url_name %}
             <nav class="main-nav" id="mainNav" aria-label="Principal">
-                <a href="{% url 'vehicles:catalog' %}" class="{% if url_name == 'catalog' or url_name == 'detail' %}is-active{% endif %}">Autos en stock</a>
+                <a href="{% url 'vehicles:catalog' %}" class="{% if url_name == 'catalog' or url_name == 'detail' %}is-active{% endif %}">Stock</a>
                 <a href="{% url 'core:about' %}" class="{% if url_name == 'about' %}is-active{% endif %}">La agencia</a>
                 <a href="{% url 'core:contact' %}" class="{% if url_name == 'contact' %}is-active{% endif %}">Contacto</a>
                 <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}?text={% filter urlencode %}Hola {{ DEALERSHIP_NAME }}, estoy viendo la web y tengo una consulta.{% endfilter %}"
@@ -100,11 +101,11 @@
         <div class="wrap footer-grid">
             <div>
                 <a class="logo" href="{% url 'core:home' %}"><span class="logo-top">German</span><span class="logo-main">Automotores</span><span class="logo-sub">Autos · Pickup</span></a>
-                <p class="footer-text">Autos usados y 0 km en {{ DEALERSHIP_CITY }}. Tomamos tu usado{% if financing.enabled %} y financiamos en cuotas fijas{% endif %}.</p>
+                <p class="footer-text">Autos y motos, usados y 0 km, en {{ DEALERSHIP_CITY }}. Tomamos tu usado{% if financing.enabled %} y financiamos en cuotas fijas{% endif %}.</p>
             </div>
             <nav aria-label="Secciones">
                 <h2 class="footer-title">Secciones</h2>
-                <a href="{% url 'vehicles:catalog' %}">Autos en stock</a>
+                <a href="{% url 'vehicles:catalog' %}">Stock</a>
                 <a href="{% url 'core:about' %}">La agencia</a>
                 <a href="{% url 'core:contact' %}">Contacto</a>
             </nav>

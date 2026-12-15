@@ -1,3 +1,5 @@
+import urllib.request
+
 from django import forms
 from django.contrib import admin, messages
 from django.db import models
@@ -35,8 +37,18 @@ class VehicleAdminForm(forms.ModelForm):
         label='Agregar fotos', required=False,
         widget=MultipleImageInput(attrs={'accept': 'image/*', 'multiple': True, 'data-ga-photos': ''}),
         help_text='Podés elegir varias a la vez (hasta 8 por guardado). '
-                  'Se achican solas antes de subir. La primera queda de portada si el auto no tiene una.',
+                  'Se achican solas antes de subir. La primera queda de portada si la unidad no tiene una.',
     )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Tipo agrupado: autos arriba, motos abajo (elegir una moto oculta caja, tracción y puertas)
+        choices = list(Vehicle.BodyType.choices)
+        self.fields['body_type'].choices = [
+            ('Autos', [c for c in choices if c[0] not in Vehicle.MOTO_TYPES]),
+            ('Motos', [c for c in choices if c[0] in Vehicle.MOTO_TYPES]),
+        ]
+        self.fields['body_type'].widget.attrs['data-ga-kind'] = ','.join(Vehicle.MOTO_TYPES)
 
     class Meta:
         model = Vehicle
@@ -64,6 +76,31 @@ class VehicleAdminForm(forms.ModelForm):
             'comfort_equipment': forms.Textarea(attrs={'rows': 6, 'placeholder': 'Climatizador automático\nApple CarPlay / Android Auto\nTapizado de cuero'}),
             'description': forms.Textarea(attrs={'rows': 5}),
         }
+
+
+def _is_public_http_url(url):
+    """Solo http/https hacia direcciones públicas: el servidor no debe pedir nada de su red interna."""
+    import ipaddress
+    import socket
+    from urllib.parse import urlsplit
+    parts = urlsplit(url)
+    if parts.scheme not in ('http', 'https') or not parts.hostname:
+        return False
+    try:
+        infos = socket.getaddrinfo(parts.hostname, parts.port or (443 if parts.scheme == 'https' else 80))
+    except OSError:
+        return False
+    for info in infos:
+        ip = ipaddress.ip_address(info[4][0])
+        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast or ip.is_unspecified:
+            return False
+    return True
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """No seguir redirecciones (podrían apuntar a una dirección interna)."""
+    def redirect_request(self, *args, **kwargs):
+        return None
 
 
 class VehicleImageInline(admin.TabularInline):
@@ -105,7 +142,7 @@ class BrandAdmin(admin.ModelAdmin):
 
     def vehicle_count(self, obj):
         return obj._count
-    vehicle_count.short_description = 'Autos cargados'
+    vehicle_count.short_description = 'Unidades cargadas'
     vehicle_count.admin_order_field = '_count'
 
 
@@ -118,11 +155,11 @@ class FichaFilter(admin.SimpleListFilter):
     parameter_name = 'ficha'
 
     def lookups(self, request, model_admin):
-        return [('incompleta', 'Falta motor o tracción')]
+        return [('incompleta', 'Ficha incompleta')]
 
     def queryset(self, request, queryset):
         if self.value() == 'incompleta':
-            return queryset.exclude(status='SOLD').filter(Q(engine='') | Q(traction=''))
+            return queryset.exclude(status='SOLD').filter(Vehicle.incomplete_q())
         return queryset
 
 
@@ -149,9 +186,9 @@ class VehicleAdmin(admin.ModelAdmin):
         ('Datos principales', {
             'fields': (
                 ('brand', 'model_name', 'version'),
+                ('body_type', 'condition'),
                 ('year', 'mileage'),
                 ('price', 'currency'),
-                ('condition',),
                 ('status', 'is_featured'),
             ),
         }),
@@ -161,9 +198,9 @@ class VehicleAdmin(admin.ModelAdmin):
         }),
         ('Ficha técnica', {
             'fields': (
-                ('engine', 'fuel_type'),
+                ('engine', 'displacement', 'fuel_type'),
                 ('transmission', 'traction'),
-                ('body_type', 'doors', 'color'),
+                ('doors', 'color'),
             ),
         }),
         ('Equipamiento', {
@@ -187,12 +224,12 @@ class VehicleAdmin(admin.ModelAdmin):
             'count': counts.get(value, 0) if value else sum(counts.values()),
             'active': value == current,
         } for value, label in STATUS_TABS]
-        return super().changelist_view(request, {'title': 'Autos', 'status_tabs': tabs, 'ga_add_label': '+ Cargar un auto', **(extra_context or {})})
+        return super().changelist_view(request, {'title': 'Autos y motos', 'status_tabs': tabs, 'ga_add_label': '+ Cargar unidad', **(extra_context or {})})
 
     def changeform_view(self, request, object_id=None, form_url='', extra_context=None):
         context = {
             'show_save_and_add_another': False,
-            'title': 'Editar auto' if object_id else 'Cargar un auto',
+            'title': 'Editar unidad' if object_id else 'Cargar unidad',
             **(extra_context or {}),
         }
         return super().changeform_view(request, object_id, form_url, context)
@@ -223,7 +260,7 @@ class VehicleAdmin(admin.ModelAdmin):
                 'meta': f"{vehicle.year}{' · ' + vehicle.version if vehicle.version else ''}",
                 'name': f'{vehicle.brand.name} {vehicle.model_name}',
                 'price': f'{vehicle.price_symbol} {vehicle.formatted_price}',
-                'specs': [f'{vehicle.formatted_km} km', vehicle.get_transmission_display(), vehicle.get_fuel_type_display()],
+                'specs': vehicle.key_specs,
                 'condition': vehicle.get_condition_display(),
                 'address': settings.DEALERSHIP_STREET + ' · Río Cuarto',
                 'whatsapp': settings.DEALERSHIP_WHATSAPP,
@@ -241,12 +278,15 @@ class VehicleAdmin(admin.ModelAdmin):
                 data = f.read()
             if image.image.name.lower().endswith('.png'):
                 content_type = 'image/png'
-        elif image.external_url:
-            import urllib.request
+        elif image.external_url and _is_public_http_url(image.external_url):
             req = urllib.request.Request(image.external_url, headers={'User-Agent': 'GermanAutomotores/1.0'})
-            with urllib.request.urlopen(req, timeout=8) as resp:
-                data = resp.read(6 * 1024 * 1024)
-                content_type = resp.headers.get_content_type() or content_type
+            opener = urllib.request.build_opener(_NoRedirect)
+            try:
+                with opener.open(req, timeout=8) as resp:
+                    data = resp.read(6 * 1024 * 1024)
+                    content_type = resp.headers.get_content_type() or content_type
+            except Exception:
+                raise Http404
         if not data or not content_type.startswith('image/'):
             raise Http404
         response = HttpResponse(data, content_type=content_type)
@@ -300,7 +340,7 @@ class VehicleAdmin(admin.ModelAdmin):
     def vehicle_name(self, obj):
         return format_html('<span class="ga-car-name">{}</span><span class="ga-muted">{} · {} km · {}</span>',
                            obj.title, obj.year, obj.formatted_km, obj.get_condition_display())
-    vehicle_name.short_description = 'Auto'
+    vehicle_name.short_description = 'Unidad'
     vehicle_name.admin_order_field = 'title'
 
     def price_display(self, obj):

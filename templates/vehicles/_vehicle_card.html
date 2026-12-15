@@ -1,19 +1,20 @@
-{# Tarjeta de auto (inicio, catálogo y similares). Año·versión -> marca y modelo -> precio contado/anticipo -> km | caja | combustible #}
-<article class="car-card reveal">
+{# Tarjeta estilo vidriera: foto -> cartel azul (año y versión, marca y modelo, precio contado) -> anticipo y WhatsApp -> km | caja | combustible #}
+<article class="car-card">
     {% with photos=vehicle.images.all|slice:":6" %}
     <div class="car-media"{% if photos|length > 1 %} data-card-gallery{% endif %}>
         <a href="{{ vehicle.get_absolute_url }}" class="car-track" tabindex="-1" aria-hidden="true">
             {% for photo in photos %}
                 <img src="{{ photo.best_url }}" alt="" loading="lazy" decoding="async">
             {% empty %}
-                <span class="car-media-empty"><i class="bi bi-car-front"></i></span>
+                <span class="car-media-empty"><i class="bi {% if vehicle.is_moto %}bi-camera{% else %}bi-car-front{% endif %}" aria-hidden="true"></i></span>
             {% endfor %}
         </a>
-        {% if vehicle.status != 'AVAILABLE' or vehicle.condition == '0KM' %}
+        {% if vehicle.status != 'AVAILABLE' or vehicle.condition == '0KM' or vehicle.is_new_arrival %}
         <span class="car-badges">
             {% if vehicle.status == 'SOLD' %}<span class="badge badge-dark">Vendido</span>{% endif %}
             {% if vehicle.status == 'RESERVED' %}<span class="badge badge-dark">Reservado</span>{% endif %}
             {% if vehicle.condition == '0KM' %}<span class="badge">0 km</span>{% endif %}
+            {% if vehicle.status == 'AVAILABLE' and vehicle.is_new_arrival %}<span class="badge">Nuevo ingreso</span>{% endif %}
         </span>
         {% endif %}
         {% if photos|length > 1 %}
@@ -24,31 +25,31 @@
     </div>
     {% endwith %}
 
-    <div class="car-body">
-        <span class="car-meta tnum">{{ vehicle.year }}{% if vehicle.version %} · {{ vehicle.version }}{% endif %}</span>
-        <h3 class="car-title"><a href="{{ vehicle.get_absolute_url }}" title="{{ vehicle.title }}">{{ vehicle.brand.name }} {{ vehicle.model_name }}</a></h3>
-
+    <div class="car-sign">
+        <div class="car-sign-name">
+            <span class="car-meta"><b class="car-year tnum">{{ vehicle.year }}</b>{% if vehicle.version %}<span>{{ vehicle.version }}</span>{% endif %}</span>
+            <h3 class="car-title"><a href="{{ vehicle.get_absolute_url }}" title="{{ vehicle.title }}">{{ vehicle.brand.name }} {{ vehicle.model_name }}</a></h3>
+        </div>
         {% if vehicle.status == 'SOLD' %}
         <p class="car-sold">Vendido{% if vehicle.updated_at %} en {{ vehicle.updated_at|date:"F"|lower }}{% endif %}</p>
         {% else %}
+        <p class="car-sign-price tnum"><span class="price">{{ vehicle.price_symbol }} {{ vehicle.formatted_price }}</span><small>contado</small></p>
+        {% endif %}
+    </div>
+
+    <div class="car-body">
+        {% if vehicle.status != 'SOLD' %}
         <div class="car-price-row">
-            <div class="car-price tnum">
-                <span class="price">{{ vehicle.price_symbol }} {{ vehicle.formatted_price }}<small>contado</small></span>
-                {% if financing.enabled %}<span class="car-down">Anticipo <span class="long">desde </span>{{ vehicle.price_symbol }} {{ vehicle.formatted_min_down_payment }}</span>{% endif %}
-            </div>
+            <span class="car-down tnum">{% if financing.enabled %}Anticipo desde <strong>{{ vehicle.price_symbol }} {{ vehicle.formatted_min_down_payment }}</strong>{% else %}Consultá forma de pago{% endif %}</span>
             <a href="{% url 'inquiries:whatsapp_redirect' vehicle.id %}" target="_blank" rel="nofollow noopener" class="car-wa"
-               aria-label="Consultar por {{ vehicle.brand.name }} {{ vehicle.model_name }} por WhatsApp"
-               title="Consultar por WhatsApp">
-                <i class="bi bi-whatsapp" aria-hidden="true"></i>
+               aria-label="Consultar por {{ vehicle.brand.name }} {{ vehicle.model_name }} por WhatsApp">
+                <i class="bi bi-whatsapp" aria-hidden="true"></i><span>Consultar</span>
             </a>
         </div>
-
         {% endif %}
 
         <ul class="car-specs tnum" aria-label="Datos clave">
-            <li>{{ vehicle.formatted_km }} km</li>
-            <li><span class="long">{{ vehicle.get_transmission_display }}</span><span class="short">{% if vehicle.transmission == 'AUTOMATICA' %}Aut.{% else %}Man.{% endif %}</span></li>
-            <li>{{ vehicle.get_fuel_type_display }}</li>
+            {% for spec in vehicle.key_specs %}<li>{{ spec }}</li>{% endfor %}
         </ul>
     </div>
 </article>

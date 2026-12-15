@@ -3,7 +3,7 @@
 {# Imagen 1080×1920 para historias de Instagram / estados de WhatsApp. Se dibuja en el navegador y se descarga. #}
 
 {% block breadcrumbs %}
-<div class="ga-back"><a href="{% url 'admin:vehicles_vehicle_change' vehicle.pk %}">← Volver al auto</a></div>
+<div class="ga-back"><a href="{% url 'admin:vehicles_vehicle_change' vehicle.pk %}">← Volver a la unidad</a></div>
 {% endblock %}
 
 {% block content %}
@@ -27,7 +27,7 @@
             {% endfor %}
         </div>
         {% else %}
-        <p class="ga-story-warn">Este auto no tiene fotos. Cargá al menos una para armar la imagen.</p>
+        <p class="ga-story-warn">Esta unidad no tiene fotos. Cargá al menos una para armar la imagen.</p>
         {% endif %}
 
         <label class="ga-story-check"><input type="checkbox" id="storyPrice" checked> Mostrar el precio</label>

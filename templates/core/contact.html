@@ -6,13 +6,11 @@
 {% block content %}
 <section class="section">
     <div class="wrap split">
-        <div class="reveal">
-            <span class="eyebrow">{{ DEALERSHIP_CITY }}</span>
+        <div>
             <h1 class="page-title">Contacto</h1>
 
             <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}?text={% filter urlencode %}Hola {{ DEALERSHIP_NAME }}, quería hacerles una consulta.{% endfilter %}"
                target="_blank" rel="noopener" class="wa-card" style="margin-top:2rem">
-                <small>La forma más rápida</small>
                 <strong><i class="bi bi-whatsapp" aria-hidden="true"></i> Escribinos por WhatsApp</strong>
                 <span class="tnum">+{{ DEALERSHIP_WHATSAPP }}</span>
             </a>
@@ -21,7 +19,7 @@
                 <div>
                     <dt>Dirección</dt>
                     <dd>
-                        {{ DEALERSHIP_ADDRESS }} · <a href="{{ DEALERSHIP_DIRECTIONS_URL }}" target="_blank" rel="noopener">Cómo llegar</a>
+                        {{ DEALERSHIP_ADDRESS }}<br><a href="{{ DEALERSHIP_DIRECTIONS_URL }}" target="_blank" rel="noopener">Cómo llegar</a>
                     </dd>
                 </div>
                 <div>
@@ -39,12 +37,12 @@
                         loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
                 <figcaption>
                     <span>{{ DEALERSHIP_ADDRESS }}</span>
-                    <a href="{{ DEALERSHIP_DIRECTIONS_URL }}" target="_blank" rel="noopener" class="link-arrow">Cómo llegar <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+                    <a href="{{ DEALERSHIP_DIRECTIONS_URL }}" target="_blank" rel="noopener" class="link-arrow">Cómo llegar</a>
                 </figcaption>
             </figure>
         </div>
 
-        <div class="reveal" style="--d:.1s">
+        <div>
             <h2 class="section-title">Dejanos tu consulta</h2>
             <p style="margin-top:.5rem;color:var(--muted)">Te respondemos por WhatsApp o por teléfono.</p>
             <form action="{% url 'inquiries:create' %}" method="post" class="form-grid">
@@ -63,7 +61,7 @@
                 </div>
                 <div class="field full">
                     <label class="label" for="cMsg">Consulta</label>
-                    <textarea id="cMsg" name="message" class="textarea" rows="4" placeholder="Qué auto buscás, si tenés usado para entregar, cómo querés pagar…" required></textarea>
+                    <textarea id="cMsg" name="message" class="textarea" rows="4" placeholder="Qué auto o moto buscás, si tenés usado para entregar, cómo querés pagar…" required></textarea>
                 </div>
                 <div class="full"><button type="submit" class="btn btn-dark">Enviar consulta</button></div>
             </form>

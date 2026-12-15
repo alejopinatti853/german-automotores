@@ -3,11 +3,11 @@
 
 {% block title %}{{ vehicle.title }} ({{ vehicle.year }}) | {{ DEALERSHIP_NAME }}{% endblock %}
 
-{% block meta_description %}{{ vehicle.title }} {{ vehicle.year }}, {{ vehicle.formatted_km }} km, {{ vehicle.get_transmission_display|lower }}. {{ vehicle.price_symbol }} {{ vehicle.formatted_price }} contado. En {{ DEALERSHIP_CITY }}.{% endblock %}
+{% block meta_description %}{{ vehicle.title }} {{ vehicle.year }}, {{ vehicle.key_specs|join:", "|lower }}. {{ vehicle.price_symbol }} {{ vehicle.formatted_price }} contado. En {{ DEALERSHIP_CITY }}.{% endblock %}
 {% block extra_head %}{% vehicle_jsonld vehicle %}{% endblock %}
 {% block og_type %}product{% endblock %}
 {% block og_title %}{{ vehicle.brand.name }} {{ vehicle.model_name }} {{ vehicle.year }} · {{ vehicle.price_symbol }} {{ vehicle.formatted_price }}{% endblock %}
-{% block og_description %}{% if vehicle.version %}{{ vehicle.version }} · {% endif %}{{ vehicle.formatted_km }} km · {{ vehicle.get_transmission_display }} · {{ vehicle.get_fuel_type_display }}.{% if financing.enabled %} Anticipo desde {{ vehicle.price_symbol }} {{ vehicle.formatted_min_down_payment }}.{% endif %} {{ DEALERSHIP_NAME }}, {{ DEALERSHIP_CITY }}.{% endblock %}
+{% block og_description %}{% if vehicle.version %}{{ vehicle.version }}. {% endif %}{{ vehicle.key_specs|join:", " }}.{% if financing.enabled %} Anticipo desde {{ vehicle.price_symbol }} {{ vehicle.formatted_min_down_payment }}.{% endif %} {{ DEALERSHIP_NAME }}, {{ DEALERSHIP_CITY }}.{% endblock %}
 {% block og_image_alt %}{{ vehicle.title }} {{ vehicle.year }}{% endblock %}
 
 {% block body_class %}page-detail{% endblock %}
@@ -16,7 +16,7 @@
 {% with images=vehicle.images.all %}
 
 <nav class="wrap crumbs" aria-label="Ubicación">
-    <a href="{% url 'vehicles:catalog' %}">Autos en stock</a><span aria-hidden="true">/</span>
+    <a href="{% url 'vehicles:catalog' %}{% if vehicle.is_moto %}?kind=MOTO{% endif %}">{% if vehicle.is_moto %}Motos en stock{% else %}Autos en stock{% endif %}</a><span aria-hidden="true">/</span>
     <a href="{% url 'vehicles:catalog' %}?brand={{ vehicle.brand.id }}">{{ vehicle.brand.name }}</a><span aria-hidden="true">/</span>
     <span aria-current="page">{{ vehicle.model_name }}</span>
 </nav>
@@ -32,7 +32,7 @@
                 <img src="{{ img.best_url }}" alt="{{ img.caption|default:vehicle.title }}" {% if forloop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async">
             </figure>
             {% empty %}
-            <div class="gallery-slide"><div class="gallery-empty"><i class="bi bi-car-front"></i></div></div>
+            <div class="gallery-slide"><div class="gallery-empty"><i class="bi {% if vehicle.is_moto %}bi-camera{% else %}bi-car-front{% endif %}" aria-hidden="true"></i></div></div>
             {% endfor %}
         </div>
         {% if images|length > 1 %}
@@ -54,7 +54,7 @@
 
     <!-- Compra -->
     <aside class="buy">
-        <span class="buy-meta tnum">{{ vehicle.year }}{% if vehicle.version %} · {{ vehicle.version }}{% endif %} · {{ vehicle.get_condition_display }}</span>
+        <span class="car-meta buy-meta"><b class="car-year tnum">{{ vehicle.year }}</b>{% if vehicle.version %}<span>{{ vehicle.version }}</span>{% endif %}<span>{{ vehicle.get_condition_display }}</span></span>
         <h1 class="buy-title">{{ vehicle.brand.name }} {{ vehicle.model_name }}</h1>
 
         <div data-price-anchor>
@@ -66,9 +66,15 @@
 
         <dl class="facts tnum">
             <div><dt>Kilómetros</dt><dd>{{ vehicle.formatted_km }} km</dd></div>
+            {% if vehicle.is_moto %}
+            <div><dt>Cilindrada</dt><dd>{% if vehicle.displacement %}{{ vehicle.displacement }} cc{% else %}A confirmar{% endif %}</dd></div>
+            <div><dt>Combustible</dt><dd>{{ vehicle.get_fuel_type_display }}</dd></div>
+            <div><dt>Tipo</dt><dd>{{ vehicle.get_body_type_display }}</dd></div>
+            {% else %}
             <div><dt>Caja</dt><dd>{{ vehicle.get_transmission_display }}</dd></div>
             <div><dt>Combustible</dt><dd>{{ vehicle.get_fuel_type_display }}</dd></div>
             <div><dt>Tracción</dt><dd>{{ vehicle.get_traction_display|default:"A confirmar" }}</dd></div>
+            {% endif %}
         </dl>
 
         {% if vehicle.status == 'SOLD' %}
@@ -87,7 +93,7 @@
             <span class="avatar" aria-hidden="true">{{ DEALERSHIP_ADVISOR_NAME|default:DEALERSHIP_NAME|slice:":1" }}</span>
             <div>
                 <strong>{% if DEALERSHIP_ADVISOR_NAME %}Te atiende {{ DEALERSHIP_ADVISOR_NAME }}{% else %}Hablá con un asesor{% endif %}</strong>
-                <span>{{ DEALERSHIP_ADDRESS|default:DEALERSHIP_CITY }}{% if DEALERSHIP_HOURS %} · {{ DEALERSHIP_HOURS }}{% endif %}</span>
+                <span>{{ DEALERSHIP_ADDRESS|default:DEALERSHIP_CITY }}{% if DEALERSHIP_HOURS %}. {{ DEALERSHIP_HOURS }}{% endif %}</span>
                 <a href="{{ DEALERSHIP_DIRECTIONS_URL }}" target="_blank" rel="noopener" class="advisor-map">Cómo llegar</a>
             </div>
         </div>
@@ -118,24 +124,29 @@
 
     <!-- Detalle -->
     <div class="detail-sections">
-        <section class="reveal">
+        <section>
             <h2 class="block-title">Ficha técnica</h2>
             <dl class="specs tnum">
                 <div><dt>Año</dt><dd>{{ vehicle.year }}</dd></div>
                 <div><dt>Kilometraje</dt><dd>{{ vehicle.formatted_km }} km</dd></div>
                 <div><dt>Motor</dt><dd>{{ vehicle.engine|default:"A confirmar" }}</dd></div>
                 <div><dt>Combustible</dt><dd>{{ vehicle.get_fuel_type_display }}</dd></div>
+                {% if vehicle.is_moto %}
+                <div><dt>Cilindrada</dt><dd>{% if vehicle.displacement %}{{ vehicle.displacement }} cc{% else %}A confirmar{% endif %}</dd></div>
+                <div><dt>Tipo</dt><dd>{{ vehicle.get_body_type_display }}</dd></div>
+                {% else %}
                 <div><dt>Caja</dt><dd>{{ vehicle.get_transmission_display }}</dd></div>
                 <div><dt>Tracción</dt><dd>{{ vehicle.get_traction_display|default:"A confirmar" }}</dd></div>
                 <div><dt>Carrocería</dt><dd>{{ vehicle.get_body_type_display }}</dd></div>
                 <div><dt>Puertas</dt><dd>{{ vehicle.doors }}</dd></div>
+                {% endif %}
                 <div><dt>Color</dt><dd>{{ vehicle.color|default:"A confirmar" }}</dd></div>
                 <div><dt>Condición</dt><dd>{{ vehicle.get_condition_display }}</dd></div>
             </dl>
         </section>
 
         {% if vehicle.safety_list or vehicle.comfort_list %}
-        <section class="reveal">
+        <section>
             <h2 class="block-title">Equipamiento</h2>
             <div class="equip">
                 {% if vehicle.safety_list %}
@@ -149,7 +160,7 @@
         {% endif %}
 
         {% if vehicle.description %}
-        <section class="reveal">
+        <section>
             <h2 class="block-title">Descripción</h2>
             <div class="prose">{{ vehicle.description|linebreaks }}</div>
         </section>
@@ -162,7 +173,7 @@
     <div class="wrap">
         <div class="section-head">
             <h2 class="section-title">Otros {{ vehicle.brand.name }} en stock</h2>
-            <a href="{% url 'vehicles:catalog' %}?brand={{ vehicle.brand.id }}" class="link-arrow">Ver todos <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+            <a href="{% url 'vehicles:catalog' %}?brand={{ vehicle.brand.id }}" class="link-arrow">Ver todos los {{ vehicle.brand.name }}</a>
         </div>
         <div class="grid-cars">
             {% for vehicle in similar_vehicles %}{% include "vehicles/_vehicle_card.html" %}{% endfor %}

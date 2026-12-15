@@ -9,7 +9,7 @@
 <div class="ga-page-head">
     <h1>Hola{% if user.first_name %}, {{ user.first_name }}{% endif %}</h1>
     {% if perms.vehicles.add_vehicle %}
-    <a href="{% url 'admin:vehicles_vehicle_add' %}" class="ga-btn ga-btn-primary">+ Cargar un auto</a>
+    <a href="{% url 'admin:vehicles_vehicle_add' %}" class="ga-btn ga-btn-primary">+ Cargar unidad</a>
     {% endif %}
 </div>
 {% endblock %}
@@ -76,7 +76,7 @@
                 <ul class="ga-todo">
                     {% for v in no_photos %}<li><a href="{% url 'admin:vehicles_vehicle_change' v.pk %}">{{ v.title }}</a><span class="ga-tag">Sin fotos</span></li>{% endfor %}
                     {% if incomplete_count %}
-                    <li><a href="{% url 'admin:vehicles_vehicle_changelist' %}?ficha=incompleta">{{ incomplete_count }} auto{{ incomplete_count|pluralize }} sin motor o tracción</a><span class="ga-tag ga-tag-soft">Ficha</span></li>
+                    <li><a href="{% url 'admin:vehicles_vehicle_changelist' %}?ficha=incompleta">{{ incomplete_count }} unidad{{ incomplete_count|pluralize:"es" }} con la ficha incompleta</a><span class="ga-tag ga-tag-soft">Ficha</span></li>
                     {% endif %}
                 </ul>
                 {% else %}

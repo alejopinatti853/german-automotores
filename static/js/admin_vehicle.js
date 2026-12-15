@@ -93,7 +93,29 @@
         update();
     }
 
+    // Motos: se ocultan caja, tracción y puertas; autos: se oculta la cilindrada
+    function setupKind(select) {
+        const motoTypes = select.dataset.gaKind.split(',');
+        const box = (id) => document.getElementById(id)?.closest('.fieldBox, .form-row');
+        const autoOnly = ['id_transmission', 'id_traction', 'id_doors'].map(box);
+        const motoOnly = [box('id_displacement')];
+        const show = (el, on) => { if (el) el.style.display = on ? '' : 'none'; };
+        const update = () => {
+            const moto = motoTypes.includes(select.value);
+            autoOnly.forEach((el) => show(el, !moto));
+            motoOnly.forEach((el) => show(el, moto));
+            // Si todos los campos de un renglón quedan ocultos, se oculta el renglón entero
+            document.querySelectorAll('.form-row').forEach((row) => {
+                const boxes = [...row.querySelectorAll(':scope .fieldBox')];
+                if (boxes.length) row.style.display = boxes.every((b) => b.style.display === 'none') ? 'none' : '';
+            });
+        };
+        select.addEventListener('change', update);
+        update();
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('select[data-ga-kind]').forEach(setupKind);
         document.querySelectorAll('input[data-ga-photos]').forEach(setupPhotos);
         document.querySelectorAll('input[data-ga-money]').forEach(setupMoney);
     });

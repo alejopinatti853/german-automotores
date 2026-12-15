@@ -44,6 +44,7 @@ def dealership_info(request):
         'DEALERSHIP_NAME': getattr(settings, 'DEALERSHIP_NAME', 'Germán Automotores'),
         'DEALERSHIP_CITY': getattr(settings, 'DEALERSHIP_CITY', 'Río Cuarto, Córdoba'),
         'DEALERSHIP_ADDRESS': getattr(settings, 'DEALERSHIP_ADDRESS', ''),
+        'DEALERSHIP_STREET': getattr(settings, 'DEALERSHIP_STREET', ''),
         'DEALERSHIP_EMAIL': getattr(settings, 'DEALERSHIP_EMAIL', ''),
         'DEMO_MODE': getattr(settings, 'DEMO_MODE', False),
         'DEALERSHIP_WHATSAPP': getattr(settings, 'DEALERSHIP_WHATSAPP', '5493584156833'),

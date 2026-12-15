@@ -42,6 +42,12 @@ class Vehicle(models.Model):
         UTILITARIO = 'UTILITARIO', 'Utilitario'
         COUPE = 'COUPE', 'Coupé'
         OTRO = 'OTRO', 'Otro'
+        # Motos: el tipo define si la unidad es una moto
+        MOTO_CALLE = 'MOTO_CALLE', 'Calle / Naked'
+        MOTO_ENDURO = 'MOTO_ENDURO', 'Enduro / Cross'
+        MOTO_SCOOTER = 'MOTO_SCOOTER', 'Scooter'
+
+    MOTO_TYPES = ('MOTO_CALLE', 'MOTO_ENDURO', 'MOTO_SCOOTER')
 
     class Condition(models.TextChoices):
         USADO = 'USADO', 'Usado'
@@ -75,7 +81,9 @@ class Vehicle(models.Model):
 
     fuel_type = models.CharField('Combustible', max_length=20, choices=FuelType.choices, default=FuelType.NAFTA)
     transmission = models.CharField('Transmisión', max_length=20, choices=Transmission.choices, default=Transmission.MANUAL)
-    body_type = models.CharField('Carrocería', max_length=20, choices=BodyType.choices, default=BodyType.SEDAN)
+    body_type = models.CharField('Tipo', max_length=20, choices=BodyType.choices, default=BodyType.SEDAN)
+    displacement = models.PositiveSmallIntegerField('Cilindrada (cc)', null=True, blank=True,
+                                                    help_text='Solo motos. Ej: 150')
     color = models.CharField('Color', max_length=50, blank=True)
     doors = models.PositiveSmallIntegerField('Puertas', default=5)
     engine = models.CharField('Motor', max_length=80, blank=True, help_text='Ej: 2.8 Turbo Diésel 204 CV')
@@ -98,8 +106,8 @@ class Vehicle(models.Model):
     updated_at = models.DateTimeField('Última actualización', auto_now=True)
 
     class Meta:
-        verbose_name = 'Auto'
-        verbose_name_plural = 'Autos'
+        verbose_name = 'Vehículo'
+        verbose_name_plural = 'Vehículos'
         ordering = ['-is_featured', '-created_at']
         indexes = [
             models.Index(fields=['status', 'is_featured', '-created_at']),
@@ -113,6 +121,8 @@ class Vehicle(models.Model):
         return ' '.join(p for p in [self.brand.name, self.model_name, self.version] if p).strip()
 
     def save(self, *args, **kwargs):
+        if self.is_moto:
+            self.traction = ''  # las motos no llevan tracción ni puertas en la ficha
         if not self.title.strip():
             self.title = self.build_title()
         if not self.slug:
@@ -124,6 +134,25 @@ class Vehicle(models.Model):
                 counter += 1
             self.slug = candidate_slug
         super().save(*args, **kwargs)
+
+    @classmethod
+    def incomplete_q(cls):
+        """Ficha incompleta: autos sin motor o tracción, motos sin motor o cilindrada."""
+        from django.db.models import Q
+        moto = Q(body_type__in=cls.MOTO_TYPES)
+        return Q(engine='') | (~moto & Q(traction='')) | (moto & Q(displacement__isnull=True))
+
+    @property
+    def is_moto(self):
+        return self.body_type in self.MOTO_TYPES
+
+    @property
+    def key_specs(self):
+        """Los 3 datos de la fila de la tarjeta: autos km | caja | combustible; motos cc | km | combustible."""
+        fuel = self.get_fuel_type_display()
+        if self.is_moto:
+            return [f'{self.displacement} cc' if self.displacement else 'Cilindrada a confirmar', f'{self.formatted_km} km', fuel]
+        return [f'{self.formatted_km} km', self.get_transmission_display(), fuel]
 
     def get_absolute_url(self):
         return reverse('vehicles:detail', kwargs={'slug': self.slug})
@@ -153,6 +182,13 @@ class Vehicle(models.Model):
     def formatted_price(self):
         """Formatea el precio en pesos argentinos."""
         return f"{int(self.price):,}".replace(",", ".")
+
+    @property
+    def is_new_arrival(self):
+        """Publicado en los últimos 7 días (etiqueta "Nuevo ingreso")."""
+        from datetime import timedelta
+        from django.utils import timezone
+        return bool(self.created_at) and self.created_at >= timezone.now() - timedelta(days=7)
 
     @property
     def price_symbol(self):

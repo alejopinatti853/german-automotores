@@ -246,7 +246,7 @@ class AdminUsabilityTestCase(TestCase):
         Vehicle.objects.create(brand=self.brand, model_name='Yaris', year=2020, mileage=1, price=Decimal('1'))
         response = self.client.get(reverse('admin:vehicles_vehicle_changelist'))
         self.assertContains(response, 'class="ga-tabs"')
-        self.assertContains(response, '+ Cargar un auto')
+        self.assertContains(response, '+ Cargar unidad')
         self.assertNotContains(response, 'id="changelist-filter"')
         self.assertContains(self.client.get(reverse('admin:inquiries_inquiry_changelist')), 'Sin responder')
         response = self.client.get(reverse('admin:vehicles_vehicle_add'))
@@ -306,7 +306,7 @@ class UsefulExtrasTestCase(TestCase):
         self.assertContains(response, '"@type": "AutoDealer"')
         self.assertContains(response, '"@type": "Car"')
         self.assertContains(response, '"priceCurrency": "USD"')
-        self.assertContains(response, 'img/favicon.svg')
+        self.assertContains(response, 'img/favicon-32.png')
         home = self.client.get(reverse('core:home'))
         self.assertContains(home, 'og-default.png')
         sitemap = self.client.get('/sitemap.xml')
@@ -360,3 +360,89 @@ class MobileAdminTestCase(TestCase):
         response = self.client.get(reverse('admin:index'))
         self.assertContains(response, 'class="ga-nav-icon"')
         self.assertContains(response, reverse('admin:inquiries_inquiry_reply', args=[self.inquiry.pk]))
+
+
+class ExternalPhotoSafetyTestCase(TestCase):
+    def test_only_public_http_urls_are_fetched(self):
+        from apps.vehicles.admin import _is_public_http_url
+        self.assertFalse(_is_public_http_url('file:///etc/passwd'))
+        self.assertFalse(_is_public_http_url('http://127.0.0.1/admin/'))
+        self.assertFalse(_is_public_http_url('http://169.254.169.254/latest/meta-data/'))
+        self.assertFalse(_is_public_http_url('http://10.0.0.5/x.jpg'))
+        self.assertFalse(_is_public_http_url('ftp://example.com/a.jpg'))
+
+
+class NewArrivalBadgeTestCase(TestCase):
+    def test_new_arrival_badge_only_first_week(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        brand = Brand.objects.create(name='Renault')
+        fresh = Vehicle.objects.create(title='Renault Kwid', brand=brand, model_name='Kwid', year=2023,
+                                       mileage=10000, price=Decimal('9000000'), status=Vehicle.Status.AVAILABLE)
+        old = Vehicle.objects.create(title='Renault Logan', brand=brand, model_name='Logan', year=2019,
+                                     mileage=60000, price=Decimal('8000000'), status=Vehicle.Status.AVAILABLE)
+        Vehicle.objects.filter(pk=old.pk).update(created_at=timezone.now() - timedelta(days=10))
+        old.refresh_from_db()
+        self.assertTrue(fresh.is_new_arrival)
+        self.assertFalse(old.is_new_arrival)
+        response = self.client.get('/catalogo/')
+        self.assertContains(response, 'Nuevo ingreso', count=1)
+
+
+class MotosTestCase(TestCase):
+    def setUp(self):
+        brand = Brand.objects.create(name='Honda')
+        car_brand = Brand.objects.create(name='Fiat')
+        self.moto = Vehicle.objects.create(brand=brand, model_name='CB 190R', year=2022, mileage=8000,
+                                           price=3500000, body_type='MOTO_CALLE', displacement=190,
+                                           traction='4X4', status='AVAILABLE')
+        Vehicle.objects.create(brand=brand, model_name='XR 150L', year=2021, mileage=12000, price=2800000,
+                               body_type='MOTO_ENDURO', status='AVAILABLE')
+        self.car = Vehicle.objects.create(brand=car_brand, model_name='Cronos', year=2020, mileage=50000,
+                                          price=15000000, body_type='SEDAN', status='AVAILABLE')
+
+    def test_moto_specs_and_no_traction(self):
+        self.moto.refresh_from_db()
+        self.assertTrue(self.moto.is_moto)
+        self.assertEqual(self.moto.traction, '')
+        self.assertEqual(self.moto.key_specs, ['190 cc', '8.000 km', 'Nafta'])
+        self.assertFalse(self.car.is_moto)
+
+    def test_catalog_motos_filter(self):
+        response = self.client.get('/catalogo/?kind=MOTO')
+        titles = [v.model_name for v in response.context['vehicles']]
+        self.assertEqual(sorted(titles), ['CB 190R', 'XR 150L'])
+        self.assertContains(response, 'Motos en stock')
+        labels = [t['label'] for t in response.context['body_tabs']]
+        self.assertEqual(labels, ['Todos', 'Motos', 'Calle / Naked', 'Enduro / Cross'])
+        self.assertNotContains(response, 'name="transmission"')
+
+    def test_catalog_all_groups_motos_in_one_chip(self):
+        response = self.client.get('/catalogo/')
+        tabs = {t['label']: t['count'] for t in response.context['body_tabs']}
+        self.assertEqual(tabs, {'Todos': 3, 'Sedán': 1, 'Motos': 2})
+        self.assertContains(response, 'Autos y motos en stock')
+
+    def test_moto_detail_shows_displacement_not_doors(self):
+        response = self.client.get(self.moto.get_absolute_url())
+        self.assertContains(response, '190 cc')
+        self.assertNotContains(response, '<dt>Puertas</dt>')
+        self.assertNotContains(response, '<dt>Tracción</dt>')
+
+    def test_home_has_motos_shortcut(self):
+        response = self.client.get('/')
+        labels = [s['label'] for s in response.context['body_shortcuts']]
+        self.assertIn('Motos', labels)
+        self.assertNotIn('Calle / Naked', labels)
+
+
+class MotoAdminFormTestCase(TestCase):
+    def test_add_form_groups_types_and_has_displacement(self):
+        from django.contrib.auth import get_user_model
+        user = get_user_model().objects.create_superuser('admin_test', 'a@example.com', 'x')
+        self.client.force_login(user)
+        response = self.client.get('/admin/vehicles/vehicle/add/')
+        self.assertContains(response, '<optgroup label="Motos">')
+        self.assertContains(response, 'data-ga-kind="MOTO_CALLE,MOTO_ENDURO,MOTO_SCOOTER"')
+        self.assertContains(response, 'id="id_displacement"')
+        self.assertContains(response, 'Cargar unidad')

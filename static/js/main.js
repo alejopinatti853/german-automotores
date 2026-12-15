@@ -1,5 +1,5 @@
 /**
- * Germán Automotores — interacción del sitio (sin dependencias).
+ * Germán Automotores: interacción del sitio (sin dependencias).
  * Menú, panel de filtros, galería, apariciones al bajar, avisos y formularios a WhatsApp.
  */
 (() => {
@@ -181,4 +181,145 @@
             window.open(`https://wa.me/${form.dataset.tradein}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
         });
     });
+    /* --- Carrusel de portada: la foto nueva entra como cortina. La línea del auto actual se llena
+       en 6 s y al terminar pasa al siguiente; se frena con el mouse encima, el foco adentro o al tocarlo. --- */
+    document.querySelectorAll('[data-hero-carousel]').forEach((root) => {
+        const slides = Array.from(root.querySelectorAll('.hero-photo'));
+        const steps = Array.from(root.querySelectorAll('[data-hero-go]'));
+        if (slides.length < 2) return;
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let index = 0;
+
+        const sync = () => {
+            slides.forEach((s, i) => {
+                const on = i === index;
+                s.setAttribute('aria-hidden', on ? 'false' : 'true');
+                if (on) s.removeAttribute('tabindex'); else s.setAttribute('tabindex', '-1');
+            });
+            steps.forEach((b, i) => b.setAttribute('aria-current', i === index ? 'true' : 'false'));
+        };
+
+        const go = (next, dir) => {
+            next = (next + slides.length) % slides.length;
+            if (next === index) return;
+            const prev = slides[index];
+            const cur = slides[next];
+            slides.forEach((s) => s.classList.remove('is-leaving', 'is-entering', 'from-prev'));
+            prev.classList.remove('is-active');
+            prev.classList.add('is-leaving');
+            cur.classList.add('is-active', 'is-entering');
+            if (dir < 0) cur.classList.add('from-prev');
+            index = next;
+            sync();
+            const done = () => { prev.classList.remove('is-leaving'); cur.classList.remove('is-entering', 'from-prev'); };
+            if (reduce) done(); else setTimeout(done, 1000);
+        };
+
+        // El avance automático lo marca la animación de la línea (así se pausa junto con ella)
+        const pauseBtn = root.querySelector('[data-hero-pause]');
+        let stopped = false;   // pausado a mano con el botón
+        if (!reduce) {
+            root.classList.add('is-auto');
+            pauseBtn.hidden = false;
+            pauseBtn.addEventListener('click', () => {
+                stopped = !stopped;
+                touched = false;   // el botón manda: reanudar también vale después de haber deslizado
+                pauseBtn.setAttribute('aria-label', stopped ? 'Reanudar el carrusel' : 'Pausar el carrusel');
+                pauseBtn.querySelector('i').className = stopped ? 'bi bi-play-fill' : 'bi bi-pause-fill';
+                setPaused();
+            });
+            root.querySelector('.hero-steps').addEventListener('animationend', (e) => {
+                if (e.animationName === 'hero-fill') go(index + 1, 1);
+            });
+        }
+
+        steps.forEach((b, i) => b.addEventListener('click', () => go(i, i < index ? -1 : 1)));
+        root.querySelector('[data-hero-prev]').addEventListener('click', () => go(index - 1, -1));
+        root.querySelector('[data-hero-next]').addEventListener('click', () => go(index + 1, 1));
+
+        let touched = false;
+        let hovered = false;
+        let focused = false;
+        function setPaused() {
+            root.classList.toggle('is-paused', stopped || touched || hovered || focused || document.hidden);
+        }
+        root.addEventListener('mouseenter', () => { hovered = true; setPaused(); });
+        root.addEventListener('mouseleave', () => { hovered = false; setPaused(); });
+        root.addEventListener('focusin', () => { focused = true; setPaused(); });
+        root.addEventListener('focusout', (e) => { if (!root.contains(e.relatedTarget)) { focused = false; setPaused(); } });
+        document.addEventListener('visibilitychange', setPaused);
+
+        // Deslizar con el dedo o arrastrar con el mouse
+        const track = root.querySelector('[data-hero-track]');
+        let x0 = null;
+        let swiped = false;
+        track.addEventListener('pointerdown', (e) => { x0 = e.clientX; swiped = false; });
+        track.addEventListener('pointerup', (e) => {
+            if (x0 === null) return;
+            const dx = e.clientX - x0;
+            x0 = null;
+            if (Math.abs(dx) > 40) {
+                swiped = true;
+                if (e.pointerType === 'touch') { touched = true; setPaused(); }
+                go(index + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
+            }
+        });
+        track.addEventListener('pointercancel', () => { x0 = null; });
+        track.addEventListener('click', (e) => { if (swiped) { e.preventDefault(); swiped = false; } }, true);
+        track.addEventListener('dragstart', (e) => e.preventDefault());
+        sync();
+    });
+
+    /* --- Índice de etapas: muestra en qué parte de la portada va el usuario --- */
+    const stages = Array.from(document.querySelectorAll('[data-stage]'));
+    if (stages.length > 2) {
+        const nav = document.createElement('nav');
+        nav.className = 'stage-index';
+        nav.setAttribute('aria-label', 'Secciones de la página');
+        nav.innerHTML = '<span class="stage-rail" aria-hidden="true"><span class="stage-fill"></span></span><ol></ol>';
+        const list = nav.querySelector('ol');
+        const fill = nav.querySelector('.stage-fill');
+        const links = stages.map((sec, i) => {
+            if (!sec.id) sec.id = 'etapa-' + (i + 1);
+            const li = document.createElement('li');
+            const a = document.createElement('a');
+            a.href = '#' + sec.id;
+            a.innerHTML = '<span class="stage-tick" aria-hidden="true"></span><span class="stage-name"></span>';
+            a.querySelector('.stage-name').textContent = sec.dataset.stage;
+            li.appendChild(a);
+            list.appendChild(li);
+            return a;
+        });
+        const bar = document.createElement('div');
+        bar.className = 'stage-bar';
+        bar.setAttribute('aria-hidden', 'true');
+        document.body.append(nav);
+        (document.querySelector('.site-header') || document.body).append(bar);
+
+        let current = -1;
+        let ticking = false;
+        const update = () => {
+            ticking = false;
+            const max = document.documentElement.scrollHeight - window.innerHeight;
+            const p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+            fill.style.transform = `scaleY(${p})`;
+            bar.style.transform = `scaleX(${p})`;
+            const line = window.innerHeight * 0.4;
+            let active = 0;
+            stages.forEach((sec, i) => { if (sec.getBoundingClientRect().top <= line) active = i; });
+            if (p > 0.995) active = stages.length - 1;
+            if (active !== current) {
+                current = active;
+                links.forEach((a, i) => {
+                    a.classList.toggle('is-past', i < active);
+                    if (i === active) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+                });
+            }
+            nav.classList.toggle('is-visible', window.scrollY > 120);
+        };
+        const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+        window.addEventListener('scroll', onScroll, { passive: true });
+        window.addEventListener('resize', onScroll, { passive: true });
+        update();
+    }
 })();

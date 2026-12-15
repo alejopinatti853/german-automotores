@@ -13,29 +13,34 @@ class HomeView(TemplateView):
         context = super().get_context_data(**kwargs)
         available = Vehicle.objects.filter(status='AVAILABLE').select_related('brand').prefetch_related('images')
 
-        # Auto protagonista: el primer destacado con foto (si no hay, el último ingreso con foto)
+        # Carrusel de portada: hasta 5 autos con foto, primero los destacados y después los últimos ingresos
         candidates = list(available.order_by('-is_featured', '-created_at')[:12])
-        hero = next((v for v in candidates if v.cover_image), None)
+        hero_vehicles = [v for v in candidates if v.cover_image][:5]
+        hero = hero_vehicles[0] if hero_vehicles else None
+        context['hero_vehicles'] = hero_vehicles
         context['hero_vehicle'] = hero
         if hero:
             context['og_image'] = absolute_image_url(self.request, hero.cover_image)
 
         # Grilla: destacados primero y después los últimos ingresos, sin repetir el del hero
-        context['home_vehicles'] = [v for v in candidates if v != hero][:8]
+        context['home_vehicles'] = [v for v in candidates if v != hero][:6]
 
-        # Accesos por tipo de carrocería, solo los que hay en stock
+        # Accesos por tipo, solo los que hay en stock (las motos juntas en un solo acceso)
         counts = dict(available.order_by().values_list('body_type').annotate(n=Count('id')))
         catalog_url = reverse('vehicles:catalog')
         context['body_shortcuts'] = [
             {'label': label, 'count': counts[value], 'url': f'{catalog_url}?body_type={value}'}
-            for value, label in Vehicle.BodyType.choices if counts.get(value)
+            for value, label in Vehicle.BodyType.choices if counts.get(value) and value not in Vehicle.MOTO_TYPES
         ]
+        moto_count = sum(counts.get(value, 0) for value in Vehicle.MOTO_TYPES)
+        if moto_count:
+            context['body_shortcuts'].append({'label': 'Motos', 'count': moto_count, 'url': f'{catalog_url}?kind=MOTO'})
         context['brands'] = Brand.objects.filter(vehicles__status='AVAILABLE').distinct().order_by('name')
         context['total_stock'] = sum(counts.values())
 
         # Vendidos recientemente (solo con foto y si hay al menos dos: da confianza, no relleno)
         sold = [v for v in Vehicle.objects.filter(status='SOLD').select_related('brand')
-                .prefetch_related('images').order_by('-updated_at')[:8] if v.cover_image][:4]
+                .prefetch_related('images').order_by('-updated_at')[:8] if v.cover_image][:3]
         context['recently_sold'] = sold if len(sold) >= 2 else []
         return context
 
@@ -49,6 +54,7 @@ class AboutView(TemplateView):
         context['total_stock'] = available.count()
         context['brand_count'] = available.values('brand').distinct().count()
         context['body_count'] = available.values('body_type').distinct().count()
+        context['moto_count'] = available.filter(body_type__in=Vehicle.MOTO_TYPES).count()
         context['photo_vehicle'] = next(
             (v for v in available.filter(is_featured=True).select_related('brand').prefetch_related('images')
              if v.cover_image), None)
