@@ -83,6 +83,11 @@ def budget_options(available):
     return options
 
 
+class SavedView(TemplateView):
+    """Autos guardados con el corazón: la lista vive en el navegador de la persona, la página solo la muestra."""
+    template_name = 'core/saved.html'
+
+
 class AboutView(TemplateView):
     template_name = 'core/about.html'
 

@@ -64,6 +64,7 @@
                 <a href="{% url 'core:tradein' %}" class="{% if url_name == 'tradein' %}is-active{% endif %}">Cotizá tu usado</a>
                 <a href="{% url 'core:about' %}" class="{% if url_name == 'about' %}is-active{% endif %}">La agencia</a>
                 <a href="{% url 'core:contact' %}" class="{% if url_name == 'contact' %}is-active{% endif %}">Contacto</a>
+                <a href="{% url 'core:saved' %}" class="nav-saved{% if url_name == 'saved' %} is-active{% endif %}"><i class="bi bi-heart" aria-hidden="true"></i> Guardados <span class="saved-count tnum" data-saved-count hidden></span></a>
                 <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}?text={% filter urlencode %}Hola {{ DEALERSHIP_NAME }}, estoy viendo la web y tengo una consulta.{% endfilter %}"
                    target="_blank" rel="noopener" class="nav-wa-full">
                     <i class="bi bi-whatsapp" aria-hidden="true"></i> Escribinos por WhatsApp
@@ -126,11 +127,12 @@
     </footer>
 
     {% block tabbar %}
-    {# Barra fija de celular: los tres accesos principales a un toque del pulgar #}
+    {# Barra fija de celular: los cuatro accesos principales a un toque del pulgar #}
     {% with url_name=request.resolver_match.url_name %}
     <nav class="tabbar" aria-label="Accesos rápidos">
         <a href="{% url 'vehicles:catalog' %}"{% if url_name == 'catalog' %} aria-current="page"{% endif %}><i class="bi bi-car-front" aria-hidden="true"></i><span>Stock</span></a>
         <a href="{% url 'core:tradein' %}"{% if url_name == 'tradein' %} aria-current="page"{% endif %}><i class="bi bi-arrow-left-right" aria-hidden="true"></i><span>Cotizá tu usado</span></a>
+        <a href="{% url 'core:saved' %}"{% if url_name == 'saved' %} aria-current="page"{% endif %}><i class="bi bi-heart" aria-hidden="true"></i><span>Guardados</span><b class="saved-count tnum" data-saved-count hidden></b></a>
         <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}?text={% filter urlencode %}Hola {{ DEALERSHIP_NAME }}, estoy viendo la web y tengo una consulta.{% endfilter %}" target="_blank" rel="noopener" class="tabbar-wa"><i class="bi bi-whatsapp" aria-hidden="true"></i><span>WhatsApp</span></a>
     </nav>
     {% endwith %}

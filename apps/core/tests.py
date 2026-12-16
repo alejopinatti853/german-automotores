@@ -143,3 +143,26 @@ class AgencyTextTestCase(TestCase):
         self.client.login(username='admin', password='x')
         response = self.client.get('/admin/vehicles/agencyinfo/', follow=True)
         self.assertContains(response, 'Texto de la agencia')
+
+
+class SavedCarsTestCase(TestCase):
+    """Corazón para guardar autos: página propia y botón en cada tarjeta."""
+
+    def test_saved_page_renders_and_is_not_indexed(self):
+        response = self.client.get(reverse('core:saved'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'data-saved-list')
+        self.assertContains(response, '<meta name="robots" content="noindex">', html=False)
+
+    def test_nav_links_to_saved(self):
+        response = self.client.get(reverse('core:home'))
+        self.assertContains(response, reverse('core:saved'))
+
+    def test_cards_and_detail_have_heart_button(self):
+        brand = Brand.objects.create(name='Fiat')
+        v = Vehicle.objects.create(title='Fiat Cronos', brand=brand, model_name='Cronos', year=2022,
+                                   mileage=1000, price=1000000, status=Vehicle.Status.AVAILABLE)
+        catalog = self.client.get(reverse('vehicles:catalog'))
+        self.assertContains(catalog, f'data-fav data-url="{v.get_absolute_url()}"')
+        detail = self.client.get(v.get_absolute_url())
+        self.assertContains(detail, 'data-fav-label')

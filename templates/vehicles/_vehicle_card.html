@@ -17,6 +17,8 @@
             {% if vehicle.status == 'AVAILABLE' and vehicle.is_new_arrival %}<span class="badge">Nuevo ingreso</span>{% endif %}
         </span>
         {% endif %}
+        <button type="button" class="car-fav" data-fav data-url="{{ vehicle.get_absolute_url }}" data-title="{{ vehicle.brand.name }} {{ vehicle.model_name }}" data-year="{{ vehicle.year }}" data-price="{% if vehicle.status == 'SOLD' %}Vendido{% else %}{{ vehicle.price_symbol }} {{ vehicle.formatted_price }}{% endif %}" data-img="{% if photos %}{{ photos.0.best_url }}{% endif %}"
+                aria-pressed="false" aria-label="Guardar {{ vehicle.brand.name }} {{ vehicle.model_name }}"><i class="bi bi-heart" aria-hidden="true"></i></button>
         {% if photos|length > 1 %}
         <button type="button" class="car-nav car-prev" data-card-prev aria-label="Foto anterior" tabindex="-1"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
         <button type="button" class="car-nav car-next" data-card-next aria-label="Foto siguiente" tabindex="-1"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>

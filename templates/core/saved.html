@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+
+{% block title %}Guardados | {{ DEALERSHIP_NAME }}{% endblock %}
+{% block extra_head %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+<header class="wrap page-head">
+    <h1 class="page-title">Guardados</h1>
+    <p class="page-sub">Los autos que marcaste con el corazón. Quedan guardados en este celular o computadora, sin crear cuenta.</p>
+</header>
+
+<section class="wrap saved-page" aria-label="Autos guardados">
+    <div class="saved-grid" data-saved-list></div>
+    <div class="empty" data-saved-empty hidden>
+        <h2>Todavía no guardaste ningún auto</h2>
+        <p>Tocá el corazón en la foto de una unidad para tenerla a mano y compararla después.</p>
+        <div class="actions"><a href="{% url 'vehicles:catalog' %}" class="btn btn-primary">Ver el stock</a></div>
+    </div>
+    <p class="saved-note" data-saved-note hidden>Precio al momento de guardarlo. Abrí la unidad para ver el precio actualizado.</p>
+</section>
+{% endblock %}

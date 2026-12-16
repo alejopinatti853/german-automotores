@@ -97,7 +97,7 @@
             {% endif %}
         </div>
         {% if home_vehicles %}
-        <div class="grid-cars" data-reveal-group>
+        <div class="grid-cars stock-row" data-reveal-group>
             {% for vehicle in home_vehicles %}{% include "vehicles/_vehicle_card.html" %}{% endfor %}
         </div>
         <div class="more-row"><a href="{% url 'vehicles:catalog' %}" class="btn btn-line tnum">Ver las {{ total_stock }} unidades</a></div>

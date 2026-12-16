@@ -23,9 +23,9 @@
                 {% endfor %}
             </div>
             <button type="button" class="tool-btn" data-drawer-open="filters" aria-controls="filters">
-                <i class="bi bi-sliders2" aria-hidden="true"></i> Filtros{% if advanced_filter_count %} <span class="count-dot tnum">{{ advanced_filter_count }}</span>{% endif %}
+                <i class="bi bi-sliders2" aria-hidden="true"></i> <span class="tool-label">Filtros</span>{% if advanced_filter_count %} <span class="count-dot tnum">{{ advanced_filter_count }}</span>{% endif %}
             </button>
-            <label class="tool-btn">
+            <label class="tool-btn tool-sort">
                 <i class="bi bi-arrow-down-up" aria-hidden="true"></i>
                 <span class="visually-hidden">Ordenar</span>
                 <select data-sort>

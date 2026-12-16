@@ -302,6 +302,108 @@
         if (pending.length) window.addEventListener('scroll', check, { passive: true });
     }
 
+    /* ---------- Guardados (corazón): la lista queda solo en el navegador de la persona ---------- */
+    {
+        const KEY = 'ga_saved';
+        const MAX = 30;
+        const safeImg = (src) => (typeof src === 'string' && (/^https:\/\//.test(src) || /^\/(?!\/)/.test(src)) ? src : '');
+        const safeUrl = (url) => (typeof url === 'string' && /^\/catalogo\/[\w-]+\/$/.test(url) ? url : '');
+        const read = () => {
+            try { const list = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(list) ? list.filter((x) => x && safeUrl(x.url)) : []; }
+            catch (e) { return []; }
+        };
+        const write = (list) => { try { localStorage.setItem(KEY, JSON.stringify(list.slice(0, MAX))); } catch (e) { /* modo privado */ } };
+
+        const paint = () => {
+            const list = read();
+            const urls = new Set(list.map((x) => x.url));
+            document.querySelectorAll('[data-fav]').forEach((btn) => {
+                const on = urls.has(btn.dataset.url);
+                btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+                btn.classList.toggle('is-saved', on);
+                const icon = btn.querySelector('i');
+                if (icon) icon.className = on ? 'bi bi-heart-fill' : 'bi bi-heart';
+                const label = btn.querySelector('[data-fav-label]');
+                if (label) label.textContent = on ? 'Guardado' : 'Guardar';
+                const name = btn.dataset.title || '';
+                btn.setAttribute('aria-label', (on ? 'Quitar de guardados ' : 'Guardar ') + name);
+            });
+            document.querySelectorAll('[data-saved-count]').forEach((el) => {
+                el.textContent = String(list.length);
+                el.hidden = !list.length;
+            });
+            return list;
+        };
+
+        document.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-fav]');
+            if (!btn) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const url = btn.dataset.url;
+            let list = read();
+            if (list.some((x) => x.url === url)) {
+                list = list.filter((x) => x.url !== url);
+            } else {
+                list = [{ url, title: btn.dataset.title, year: btn.dataset.year, price: btn.dataset.price, img: btn.dataset.img }, ...list];
+                btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop');
+            }
+            write(list);
+            paint();
+            renderPage();
+        });
+
+        const grid = document.querySelector('[data-saved-list]');
+        const renderPage = () => {
+            if (!grid) return;
+            const list = read();
+            grid.textContent = '';
+            list.forEach((x) => {
+                const card = document.createElement('article');
+                card.className = 'saved-item';
+                const a = document.createElement('a');
+                a.href = x.url;
+                a.className = 'saved-link';
+                const media = document.createElement('span');
+                media.className = 'recent-media';
+                const src = safeImg(x.img);
+                if (src) {
+                    const img = document.createElement('img');
+                    img.src = src; img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
+                    media.appendChild(img);
+                }
+                const year = document.createElement('span');
+                year.className = 'recent-year tnum';
+                year.textContent = String(x.year || '');
+                const title = document.createElement('strong');
+                title.textContent = String(x.title || '');
+                const price = document.createElement('span');
+                price.className = 'recent-price tnum';
+                price.textContent = String(x.price || '');
+                a.append(media, year, title, price);
+                const remove = document.createElement('button');
+                remove.type = 'button';
+                remove.className = 'car-fav is-saved';
+                remove.dataset.fav = '';
+                remove.dataset.url = x.url;
+                remove.dataset.title = String(x.title || '');
+                remove.setAttribute('aria-pressed', 'true');
+                remove.setAttribute('aria-label', 'Quitar de guardados ' + String(x.title || ''));
+                remove.innerHTML = '<i class="bi bi-heart-fill" aria-hidden="true"></i>';
+                card.append(a, remove);
+                grid.appendChild(card);
+            });
+            const empty = document.querySelector('[data-saved-empty]');
+            const note = document.querySelector('[data-saved-note]');
+            if (empty) empty.hidden = list.length > 0;
+            if (note) note.hidden = list.length === 0;
+        };
+
+        paint();
+        renderPage();
+        window.addEventListener('storage', (e) => { if (e.key === KEY) { paint(); renderPage(); } });
+    }
+
     /* ---------- Vistos recientemente (guardado solo en el navegador de la persona) ---------- */
     {
         const KEY = 'ga_recent';

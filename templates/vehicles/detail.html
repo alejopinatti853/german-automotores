@@ -56,7 +56,11 @@
     <!-- Compra -->
     <aside class="buy">
         <span class="car-meta buy-meta"><b class="car-year tnum">{{ vehicle.year }}</b>{% if vehicle.version %}<span>{{ vehicle.version }}</span>{% endif %}<span>{{ vehicle.get_condition_display }}</span></span>
-        <h1 class="buy-title">{{ vehicle.brand.name }} {{ vehicle.model_name }}</h1>
+        <div class="buy-head">
+            <h1 class="buy-title">{{ vehicle.brand.name }} {{ vehicle.model_name }}</h1>
+            <button type="button" class="fav-btn" data-fav data-url="{{ vehicle.get_absolute_url }}" data-title="{{ vehicle.brand.name }} {{ vehicle.model_name }}" data-year="{{ vehicle.year }}" data-price="{% if vehicle.status == 'SOLD' %}Vendido{% else %}{{ vehicle.price_symbol }} {{ vehicle.formatted_price }}{% endif %}" data-img="{{ vehicle.cover_image.best_url|default:'' }}"
+                    aria-pressed="false" aria-label="Guardar {{ vehicle.brand.name }} {{ vehicle.model_name }}"><i class="bi bi-heart" aria-hidden="true"></i><span data-fav-label>Guardar</span></button>
+        </div>
 
         <div data-price-anchor>
             <span class="price tnum">{{ vehicle.price_symbol }} {{ vehicle.formatted_price }}<small>contado</small></span>
