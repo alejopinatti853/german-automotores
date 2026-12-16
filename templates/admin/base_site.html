@@ -26,7 +26,7 @@
     {% if has_permission and ga_nav %}
     <nav class="ga-nav" aria-label="Secciones del panel">
         {% for item in ga_nav %}
-        <a href="{{ item.url }}"{% if item.active %} class="is-active" aria-current="page"{% endif %}>{% include 'admin/_ga_icon.html' with name=item.icon %}<span class="ga-nav-label">{{ item.label }}</span>{% if item.label == 'Consultas' and ga_pending %}<span class="ga-nav-count">{{ ga_pending }}</span>{% endif %}</a>
+        <a href="{{ item.url }}"{% if item.active %} class="is-active" aria-current="page"{% endif %}>{% include 'admin/_ga_icon.html' with name=item.icon %}<span class="ga-nav-label">{% if item.short != item.label %}<span class="ga-hide-mobile">{{ item.label }}</span><span class="ga-show-mobile">{{ item.short }}</span>{% else %}{{ item.label }}{% endif %}</span>{% if item.label == 'Consultas' and ga_pending %}<span class="ga-nav-count">{{ ga_pending }}</span>{% endif %}</a>
         {% endfor %}
     </nav>
     <div class="ga-user">

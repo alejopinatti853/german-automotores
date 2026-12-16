@@ -1,86 +1,106 @@
 {% extends 'base.html' %}
+{% load static %}
+
+{% block body_class %}page-home{% if hero_vehicles %} has-cover{% endif %}{% endblock %}
 
 {% block content %}
 
-<!-- Portada: título, buscador, accesos por tipo y foto protagonista -->
-<section class="hero" data-stage="Portada">
-    <div class="wrap hero-grid">
-        <div>
-            <h1 class="hero-title">Usados y 0&nbsp;km<br>en Río Cuarto</h1>
-            <p class="hero-where">{{ DEALERSHIP_STREET }}. <a href="{{ DEALERSHIP_DIRECTIONS_URL }}" target="_blank" rel="noopener">Cómo llegar</a></p>
-            <p class="hero-lead">{{ total_stock }} unidad{{ total_stock|pluralize:"es" }} en stock con precio{% if financing.enabled %} contado y anticipo{% endif %}. Tomamos tu usado{% if financing.enabled %} y financiamos en cuotas fijas{% endif %}.</p>
+<!-- Portada: foto del destacado de borde a borde, con el encabezado encima; abajo el buscador -->
+{% if hero_vehicles %}
+<section class="hero-cover" data-hero-carousel aria-roledescription="carrusel" aria-label="Unidades destacadas">
+    <h1 class="visually-hidden">Usados y 0 km en Río Cuarto | {{ DEALERSHIP_NAME }}</h1>
+    <div class="hero-track" data-hero-track>
+        {% for v in hero_vehicles %}
+        <a href="{{ v.get_absolute_url }}" class="hero-photo{% if forloop.first %} is-active{% endif %}" aria-roledescription="unidad" aria-label="{{ forloop.counter }} de {{ hero_vehicles|length }}: {{ v.brand.name }} {{ v.model_name }} {{ v.year }}">
+            <img src="{{ v.cover_image.best_url }}" alt="{{ v.title }}"{% if forloop.first %} fetchpriority="high"{% else %} loading="lazy"{% endif %}>
+            <span class="hero-copy">
+                <span class="wrap hero-copy-in">
+                    <span class="hero-copy-specs tnum"><span>{{ v.year }}</span>{% for spec in v.key_specs|slice:":2" %}<span>{{ spec }}</span>{% endfor %}</span>
+                    <strong class="hero-copy-name">{{ v.brand.name }} {{ v.model_name }}</strong>
+                    <span class="hero-copy-price tnum">{{ v.price_symbol }} {{ v.formatted_price }}{% if v.condition == '0KM' %} <small>0 km</small>{% endif %}</span>
+                    <span class="hero-copy-btn">Ver la unidad</span>
+                </span>
+            </span>
+        </a>
+        {% endfor %}
+    </div>
+    {% if hero_vehicles|length > 1 %}
+    <div class="wrap hero-controls">
+        <div class="hero-steps">
+            {% for v in hero_vehicles %}<button type="button" data-hero-go="{{ forloop.counter0 }}" aria-label="Ver {{ v.brand.name }} {{ v.model_name }}"{% if forloop.first %} aria-current="true"{% endif %}></button>{% endfor %}
+        </div>
+        <button type="button" class="hero-arrow" data-hero-pause aria-label="Pausar el carrusel" hidden><i class="bi bi-pause-fill" aria-hidden="true"></i></button>
+        <button type="button" class="hero-arrow" data-hero-prev aria-label="Unidad anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+        <button type="button" class="hero-arrow" data-hero-next aria-label="Unidad siguiente"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+    </div>
+    {% endif %}
+</section>
+{% endif %}
 
-            <form class="search-bar" action="{% url 'vehicles:catalog' %}" method="get" role="search">
-                <i class="bi bi-search" aria-hidden="true"></i>
-                <label for="hero-q" class="visually-hidden">Marca o modelo</label>
-                <input id="hero-q" type="search" name="search" placeholder="Buscá marca o modelo" autocomplete="off">
-                <label for="hero-brand" class="visually-hidden">Marca</label>
-                <select id="hero-brand" name="brand">
-                    <option value="">Todas las marcas</option>
-                    {% for brand in brands %}<option value="{{ brand.id }}">{{ brand.name }}</option>{% endfor %}
-                </select>
-                {% if budget_options %}
-                <label for="hero-budget" class="visually-hidden">Presupuesto</label>
-                <select id="hero-budget" name="max_price">
-                    <option value="">Cualquier precio</option>
-                    {% for opt in budget_options %}<option value="{{ opt.value }}">{{ opt.label }} ({{ opt.count }})</option>{% endfor %}
-                </select>
-                {% endif %}
-                <button type="submit" class="btn btn-primary">Buscar</button>
-            </form>
+<!-- Buscador compacto, montado sobre el borde de la foto -->
+<div class="wrap dock-wrap{% if not hero_vehicles %} no-cover{% endif %}">
+    {% if not hero_vehicles %}<h1 class="visually-hidden">Usados y 0 km en Río Cuarto | {{ DEALERSHIP_NAME }}</h1>{% endif %}
+    <form class="search-dock" action="{% url 'vehicles:catalog' %}" method="get" role="search">
+        <div class="cond-tabs" role="radiogroup" aria-label="Condición">
+            <label><input type="radio" name="condition" value="" checked><span>Todos</span></label>
+            <label><input type="radio" name="condition" value="0KM"><span>0 km</span></label>
+            <label><input type="radio" name="condition" value="USADO"><span>Usados</span></label>
+        </div>
+        <div class="dock-field dock-q">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <label for="hero-q" class="visually-hidden">Marca o modelo</label>
+            <input id="hero-q" type="search" name="search" placeholder="Buscá marca o modelo" autocomplete="off">
+        </div>
+        <label for="hero-brand" class="visually-hidden">Marca</label>
+        <select id="hero-brand" name="brand" class="dock-field dock-select">
+            <option value="">Todas las marcas</option>
+            {% for brand in brands %}<option value="{{ brand.id }}">{{ brand.name }}</option>{% endfor %}
+        </select>
+        {% if budget_options %}
+        <label for="hero-budget" class="visually-hidden">Presupuesto</label>
+        <select id="hero-budget" name="max_price" class="dock-field dock-select">
+            <option value="">Cualquier precio</option>
+            {% for opt in budget_options %}<option value="{{ opt.value }}">{{ opt.label }} ({{ opt.count }})</option>{% endfor %}
+        </select>
+        {% endif %}
+        <button type="submit" class="btn btn-primary dock-go" aria-label="Buscar"><i class="bi bi-search" aria-hidden="true"></i><span class="hide-sm">Buscar</span></button>
+    </form>
+</div>
 
+{% if brand_strip %}
+<!-- Marcas con unidades en stock -->
+<section class="brands" aria-labelledby="brands-title" data-reveal>
+    <div class="wrap">
+        <h2 id="brands-title" class="brands-title">Marcas en stock</h2>
+        <ul class="brands-row">
+            {% for b in brand_strip %}
+            <li><a href="{{ b.url }}" class="brand-item" title="Ver {{ b.name }} ({{ b.count }})">
+                {% if b.logo %}<img src="{% static b.logo %}" alt="{{ b.name }}" width="40" height="40" loading="lazy">{% else %}<span class="brand-word">{{ b.name }}</span>{% endif %}
+                <small class="tnum">{{ b.count }}</small>
+            </a></li>
+            {% endfor %}
+        </ul>
+    </div>
+</section>
+{% endif %}
+
+<!-- Stock -->
+<section class="section home-stock">
+    <div class="wrap">
+        <div class="section-head" data-reveal>
+            <h2 class="section-title">En stock ahora</h2>
             {% if body_shortcuts %}
-            <nav class="chips hero-chips" aria-label="Buscar por tipo">
-                {% for item in body_shortcuts %}
-                <a href="{{ item.url }}" class="chip">{{ item.label }} <small class="tnum">{{ item.count }}</small></a>
-                {% endfor %}
+            <nav class="chips stock-chips" aria-label="Buscar por tipo">
+                {% for item in body_shortcuts %}<a href="{{ item.url }}" class="chip">{{ item.label }} <small class="tnum">{{ item.count }}</small></a>{% endfor %}
                 <a href="{% url 'vehicles:catalog' %}?condition=0KM" class="chip">0 km</a>
             </nav>
             {% endif %}
         </div>
-
-        {% if hero_vehicles %}
-        <div class="hero-car" data-hero-carousel aria-roledescription="carrusel" aria-label="Unidades destacadas">
-            <div class="hero-track" data-hero-track>
-                {% for v in hero_vehicles %}
-                <a href="{{ v.get_absolute_url }}" class="hero-photo{% if forloop.first %} is-active{% endif %}" aria-roledescription="unidad" aria-label="{{ forloop.counter }} de {{ hero_vehicles|length }}: {{ v.brand.name }} {{ v.model_name }} {{ v.year }}">
-                    <img src="{{ v.cover_image.best_url }}" alt="{{ v.title }}"{% if forloop.first %} fetchpriority="high"{% else %} loading="lazy"{% endif %}>
-                    <span class="hero-sign">
-                        <span class="hero-sign-car">
-                            <strong>{{ v.brand.name }} {{ v.model_name }} {{ v.year }}</strong>
-                            <span class="hero-sign-specs tnum">{% for spec in v.key_specs|slice:":2" %}<span>{{ spec }}</span>{% endfor %}</span>
-                        </span>
-                        <span class="hero-sign-price tnum">{{ v.price_symbol }} {{ v.formatted_price }}</span>
-                    </span>
-                </a>
-                {% endfor %}
-            </div>
-            {% if hero_vehicles|length > 1 %}
-            <div class="hero-controls">
-                <div class="hero-steps">
-                    {% for v in hero_vehicles %}<button type="button" data-hero-go="{{ forloop.counter0 }}" aria-label="Ver {{ v.brand.name }} {{ v.model_name }}"{% if forloop.first %} aria-current="true"{% endif %}></button>{% endfor %}
-                </div>
-                <button type="button" class="hero-arrow" data-hero-pause aria-label="Pausar el carrusel" hidden><i class="bi bi-pause-fill" aria-hidden="true"></i></button>
-                <button type="button" class="hero-arrow" data-hero-prev aria-label="Unidad anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
-                <button type="button" class="hero-arrow" data-hero-next aria-label="Unidad siguiente"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-            </div>
-            {% endif %}
-        </div>
-        {% endif %}
-    </div>
-</section>
-
-<!-- Stock -->
-<section class="section" style="padding-top: 0;" data-stage="En stock">
-    <div class="wrap">
-        <div class="section-head">
-            <h2 class="section-title">En stock ahora</h2>
-            <a href="{% url 'vehicles:catalog' %}" class="link-arrow tnum">Ver las {{ total_stock }} unidades</a>
-        </div>
         {% if home_vehicles %}
-        <div class="grid-cars">
+        <div class="grid-cars" data-reveal-group>
             {% for vehicle in home_vehicles %}{% include "vehicles/_vehicle_card.html" %}{% endfor %}
         </div>
+        <div class="more-row"><a href="{% url 'vehicles:catalog' %}" class="btn btn-line tnum">Ver las {{ total_stock }} unidades</a></div>
         {% else %}
         <p>Estamos cargando las unidades. <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}" class="link-arrow">Consultanos por WhatsApp</a></p>
         {% endif %}
@@ -89,63 +109,49 @@
 
 {% include "vehicles/_recent.html" %}
 
-<!-- Tomamos tu usado -->
-<section class="section band-dark" data-stage="Tu usado" id="tu-usado">
-    <div class="wrap tradein">
-        <div>
-            <h2 class="section-title">Tomamos tu usado</h2>
-            <p>Mandanos modelo, año y kilómetros y te pasamos la cotización por WhatsApp. Lo dejás como parte de pago o te lo compramos.</p>
-            <p><a href="{% url 'core:tradein' %}" class="tradein-more">Cómo funciona y formulario completo</a></p>
-        </div>
-        <form class="tradein-form" data-tradein="{{ DEALERSHIP_WHATSAPP }}" data-name="{{ DEALERSHIP_NAME }}">
-            <div class="field">
-                <label class="label" for="ti-model">Marca y modelo</label>
-                <input id="ti-model" name="modelo" type="text" class="input" placeholder="VW Gol Trend 1.6" required>
-            </div>
-            <div class="field">
-                <label class="label" for="ti-year">Año</label>
-                <input id="ti-year" name="anio" type="number" min="1980" max="2030" class="input tnum" placeholder="2017" required>
-            </div>
-            <div class="field">
-                <label class="label" for="ti-km">Kilómetros</label>
-                <input id="ti-km" name="km" type="number" min="0" step="1000" class="input tnum" placeholder="85000" required>
-            </div>
-            <button type="submit" class="btn btn-primary"><i class="bi bi-whatsapp" aria-hidden="true"></i> Pedir cotización</button>
-        </form>
+<!-- Tu usado y financiación: dos tarjetas con foto -->
+<section class="section promos" id="tu-usado">
+    <div class="wrap promo-grid" data-reveal-group>
+        <a href="{% url 'core:tradein' %}" class="promo-card">
+            {% if promo_photos %}<img src="{{ promo_photos.0 }}" alt="" loading="lazy" decoding="async">{% endif %}
+            <span class="promo-body">
+                <h2 class="promo-title">Tomamos tu usado</h2>
+                <span class="promo-text">Mandanos modelo, año y kilómetros y te pasamos la cotización por WhatsApp. Lo dejás como parte de pago o te lo compramos.</span>
+                <span class="promo-btn">Cotizá tu usado</span>
+            </span>
+        </a>
+        {% if financing.enabled %}
+        <a href="{% url 'vehicles:catalog' %}" class="promo-card">
+            {% if promo_photos.1 %}<img src="{{ promo_photos.1 }}" alt="" loading="lazy" decoding="async">{% endif %}
+            <span class="promo-body">
+                <h2 class="promo-title">Financiación en cuotas fijas</h2>
+                <span class="promo-text tnum">Anticipo desde el {{ financing.min_down_pct }}% y el saldo hasta en {{ financing.max_installments }} cuotas fijas en pesos. Calculá tu cuota en la ficha de cada auto.</span>
+                <span class="promo-btn">Elegí tu auto</span>
+            </span>
+        </a>
+        {% else %}
+        <a href="{% url 'core:contact' %}" class="promo-card">
+            {% if promo_photos.1 %}<img src="{{ promo_photos.1 }}" alt="" loading="lazy" decoding="async">{% endif %}
+            <span class="promo-body">
+                <h2 class="promo-title">Vení a verlos</h2>
+                <span class="promo-text">{{ DEALERSHIP_STREET }}, {{ DEALERSHIP_CITY }}. Coordinamos la visita por WhatsApp.</span>
+                <span class="promo-btn">Cómo llegar</span>
+            </span>
+        </a>
+        {% endif %}
     </div>
 </section>
 
 {% if recently_sold %}
 <!-- Vendidos recientemente: prueba de que la agencia vende -->
-<section class="section section-sold" data-stage="Vendidos">
+<section class="section section-sold">
     <div class="wrap">
-        <div class="section-head">
+        <div class="section-head" data-reveal>
             <h2 class="section-title">Vendidos recientemente</h2>
             <span class="section-note">Entran y salen rápido: si te gusta uno, consultá.</span>
         </div>
-        <div class="grid-cars grid-sold">
+        <div class="grid-cars grid-sold" data-reveal-group>
             {% for vehicle in recently_sold %}{% include 'vehicles/_vehicle_card.html' %}{% endfor %}
-        </div>
-    </div>
-</section>
-{% endif %}
-
-{% if financing.enabled %}
-<!-- Financiación -->
-<section class="section" data-stage="Financiación">
-    <div class="wrap finance">
-        <div>
-            <h2 class="section-title">Financiación en cuotas fijas</h2>
-            <p class="finance-lead tnum">Dejás un anticipo desde el {{ financing.min_down_pct }}% del valor y el resto lo pagás hasta en {{ financing.max_installments }} cuotas fijas en pesos. Tu usado cuenta como parte del anticipo.</p>
-        </div>
-        <div>
-            <ul class="finance-list">
-                <li><span>Anticipo</span><strong class="tnum">Desde el {{ financing.min_down_pct }}% del valor</strong></li>
-                <li><span>Con tu usado</span><strong>Suma al anticipo</strong></li>
-                <li><span>Saldo</span><strong class="tnum">Hasta {{ financing.max_installments }} cuotas fijas</strong></li>
-            </ul>
-            <p class="finance-note">{% if DEMO_MODE %}Valores de ejemplo: se ajustan a las condiciones de la agencia. {% endif %}Sujeto a aprobación crediticia.</p>
-            <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}?text={% filter urlencode %}Hola {{ DEALERSHIP_NAME }}, quiero consultar por financiación.{% endfilter %}" target="_blank" rel="noopener" class="btn btn-dark">Consultar condiciones</a>
         </div>
     </div>
 </section>

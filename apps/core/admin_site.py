@@ -33,7 +33,9 @@ class GermanAdminSite(admin.AdminSite):
             if user.has_perm(perm):
                 items.append((label, reverse(url_name), any(p in path for p in prefixes)))
         icons = {'Inicio': 'home', 'Autos y motos': 'car', 'Consultas': 'chat', 'Financiación': 'money', 'La agencia': 'text', 'Usuarios': 'users'}
-        context['ga_nav'] = [{'label': l, 'url': u, 'active': a, 'icon': icons.get(l, '')} for l, u, a in items]
+        short = {'Autos y motos': 'Autos', 'Financiación': 'Cuotas', 'La agencia': 'Agencia'}  # barra de abajo en celular
+        context['ga_nav'] = [{'label': l, 'short': short.get(l, l), 'url': u, 'active': a, 'icon': icons.get(l, '')}
+                             for l, u, a in items]
         if user.has_perm('inquiries.view_inquiry'):
             from apps.inquiries.models import Inquiry
             context['ga_pending'] = (Inquiry.objects.filter(is_contacted=False)

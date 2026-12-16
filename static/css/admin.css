@@ -12,7 +12,7 @@ html[data-theme="dark"] {
     --ga-display: 'Space Grotesk', 'DM Sans', system-ui, sans-serif;
     --ga-ink: #111827;
     --ga-ink-2: #3F3F46;
-    --ga-muted: #71717A;
+    --ga-muted: #64646C;
     --ga-line: #E4E4E7;
     --ga-line-strong: #D4D4D8;
     --ga-bg: #F4F4F5;
@@ -530,7 +530,7 @@ body.login .submit-row input { width: 100%; background: var(--ga-accent); }
     /* Pestañas: una sola fila que se desliza */
     .ga-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px 10px; padding: 0 16px; }
     .ga-tabs::-webkit-scrollbar { display: none; }
-    .ga-tabs a:link, .ga-tabs a:visited { flex-shrink: 0; height: 34px; padding: 0 12px; border-color: var(--ga-line); background: #FFF; }
+    .ga-tabs a:link, .ga-tabs a:visited { flex-shrink: 0; height: 40px; padding: 0 12px; border-color: var(--ga-line); background: #FFF; }
     .ga-tabs a.is-active { border-color: var(--ga-ink); background: var(--ga-ink); }
 
     /* Buscador: campo y botón en la misma fila */
@@ -654,4 +654,20 @@ body.login .submit-row input { width: 100%; background: var(--ga-accent); }
     #result_list tbody tr:not(:has(.field-vehicle_name)):not(:has(.field-client)) { grid-template-columns: minmax(0, 1fr); }
     #result_list tbody tr:not(:has(.field-vehicle_name)):not(:has(.field-client)) > th { font-weight: 600; font-size: 0.9375rem; }
     #result_list tbody tr:not(:has(.field-vehicle_name)):not(:has(.field-client)) > td { font-size: 0.8125rem; color: var(--ga-muted); }
+}
+
+/* Celular: paneles del inicio en una columna */
+@media (max-width: 900px) {
+    .ga-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 767px) {
+    .ga-panel .ga-btn { min-height: 40px; }
+    .ga-panel header a { padding: 10px 0; }
+}
+.paginator { color: var(--ga-muted); }
+@media (max-width: 767px) {
+    #content input[type=text], #content input[type=number], #content input[type=email], #content input[type=search],
+    #content input[type=url], #content input[type=tel], #content input[type=password], #content select:not([multiple]) { min-height: 44px; box-sizing: border-box; }
+    .related-widget-wrapper-link { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; }
+    .ga-back a { display: inline-block; padding: 8px 0; }
 }

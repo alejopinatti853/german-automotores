@@ -36,6 +36,11 @@ class HomeView(TemplateView):
         if moto_count:
             context['body_shortcuts'].append({'label': 'Motos', 'count': moto_count, 'url': f'{catalog_url}?kind=MOTO'})
         context['brands'] = Brand.objects.filter(vehicles__status='AVAILABLE').distinct().order_by('name')
+        context['brand_strip'] = brand_strip(available, catalog_url)
+
+        # Fotos para las tarjetas "Tomamos tu usado" y "Financiación" (de autos del stock, sin repetir el carrusel)
+        extra = [v for v in candidates if v not in hero_vehicles and v.cover_image] or hero_vehicles[::-1]
+        context['promo_photos'] = [v.cover_image.best_url for v in extra[:2]]
         context['budget_options'] = budget_options(available)
         context['total_stock'] = sum(counts.values())
 
@@ -44,6 +49,25 @@ class HomeView(TemplateView):
                 .prefetch_related('images').order_by('-updated_at')[:8] if v.cover_image][:3]
         context['recently_sold'] = sold if len(sold) >= 2 else []
         return context
+
+def brand_strip(available, catalog_url):
+    """Marcas con unidades en stock, con su logo si está en static/img/brands (si no, va el nombre)."""
+    import unicodedata
+    from pathlib import Path
+    logos_dir = Path(settings.BASE_DIR) / 'static' / 'img' / 'brands'
+    rows = (available.order_by().values('brand__id', 'brand__name')
+            .annotate(n=Count('id')).order_by('-n', 'brand__name'))
+    out = []
+    for row in rows:
+        name = row['brand__name']
+        slug = unicodedata.normalize('NFKD', name).encode('ascii', 'ignore').decode().lower()
+        slug = ''.join(ch for ch in slug if ch.isalnum())
+        out.append({
+            'name': name, 'count': row['n'], 'url': f"{catalog_url}?brand={row['brand__id']}",
+            'logo': f'img/brands/{slug}.svg' if (logos_dir / f'{slug}.svg').exists() else '',
+        })
+    return out
+
 
 def budget_options(available):
     """Topes de presupuesto para el buscador de la portada, solo los que suman unidades nuevas."""

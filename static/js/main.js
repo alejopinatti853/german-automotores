@@ -277,57 +277,29 @@
         sync();
     });
 
-    /* --- Índice de etapas: muestra en qué parte de la portada va el usuario --- */
-    const stages = Array.from(document.querySelectorAll('[data-stage]'));
-    if (stages.length > 2) {
-        const nav = document.createElement('nav');
-        nav.className = 'stage-index';
-        nav.setAttribute('aria-label', 'Secciones de la página');
-        nav.innerHTML = '<span class="stage-rail" aria-hidden="true"><span class="stage-fill"></span></span><ol></ol>';
-        const list = nav.querySelector('ol');
-        const fill = nav.querySelector('.stage-fill');
-        const links = stages.map((sec, i) => {
-            if (!sec.id) sec.id = 'etapa-' + (i + 1);
-            const li = document.createElement('li');
-            const a = document.createElement('a');
-            a.href = '#' + sec.id;
-            a.innerHTML = '<span class="stage-tick" aria-hidden="true"></span><span class="stage-name"></span>';
-            a.querySelector('.stage-name').textContent = sec.dataset.stage;
-            li.appendChild(a);
-            list.appendChild(li);
-            return a;
+    /* --- Aparición suave al bajar: solo lo que está fuera de pantalla al cargar, así nada parpadea --- */
+    if (!reduceMotion) {
+        let pending = [];
+        document.querySelectorAll('[data-reveal]').forEach((el) => pending.push([el, 0]));
+        document.querySelectorAll('[data-reveal-group]').forEach((group) => {
+            Array.from(group.children).forEach((el, i) => pending.push([el, (i % 4) * 70]));
         });
-        const bar = document.createElement('div');
-        bar.className = 'stage-bar';
-        bar.setAttribute('aria-hidden', 'true');
-        document.body.append(nav);
-        (document.querySelector('.site-header') || document.body).append(bar);
-
-        let current = -1;
-        let ticking = false;
-        const update = () => {
-            ticking = false;
-            const max = document.documentElement.scrollHeight - window.innerHeight;
-            const p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
-            fill.style.transform = `scaleY(${p})`;
-            bar.style.transform = `scaleX(${p})`;
-            const line = window.innerHeight * 0.4;
-            let active = 0;
-            stages.forEach((sec, i) => { if (sec.getBoundingClientRect().top <= line) active = i; });
-            if (p > 0.995) active = stages.length - 1;
-            if (active !== current) {
-                current = active;
-                links.forEach((a, i) => {
-                    a.classList.toggle('is-past', i < active);
-                    if (i === active) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
-                });
-            }
-            nav.classList.toggle('is-visible', window.scrollY > 120);
+        pending = pending.filter(([el, delay]) => {
+            if (el.getBoundingClientRect().top < window.innerHeight) return false;
+            el.classList.add('reveal-pending');
+            if (delay) el.style.transitionDelay = delay + 'ms';
+            return true;
+        });
+        const check = () => {
+            const limit = window.innerHeight * 0.94;
+            pending = pending.filter(([el]) => {
+                if (el.getBoundingClientRect().top > limit) return true;
+                el.classList.add('is-revealed');
+                return false;
+            });
+            if (!pending.length) window.removeEventListener('scroll', check);
         };
-        const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
-        window.addEventListener('scroll', onScroll, { passive: true });
-        window.addEventListener('resize', onScroll, { passive: true });
-        update();
+        if (pending.length) window.addEventListener('scroll', check, { passive: true });
     }
 
     /* ---------- Vistos recientemente (guardado solo en el navegador de la persona) ---------- */
