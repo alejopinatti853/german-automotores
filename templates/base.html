@@ -114,7 +114,7 @@
             </nav>
             <div>
                 <h2 class="footer-title">Contacto</h2>
-                <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}" target="_blank" rel="noopener" class="tnum">WhatsApp +{{ DEALERSHIP_WHATSAPP }}</a>
+                <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}" target="_blank" rel="noopener" class="tnum">WhatsApp {{ DEALERSHIP_WHATSAPP_DISPLAY }}</a>
                 <a href="{{ DEALERSHIP_MAPS_URL }}" target="_blank" rel="noopener">{{ DEALERSHIP_ADDRESS|default:DEALERSHIP_CITY }}</a>
                 {% if DEALERSHIP_HOURS %}<span>{{ DEALERSHIP_HOURS }}</span>{% endif %}
                 {% if DEALERSHIP_EMAIL %}<a href="mailto:{{ DEALERSHIP_EMAIL }}">{{ DEALERSHIP_EMAIL }}</a>{% endif %}

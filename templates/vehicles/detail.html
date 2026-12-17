@@ -6,7 +6,7 @@
 {% block meta_description %}{{ vehicle.title }} {{ vehicle.year }}, {{ vehicle.key_specs|join:", "|lower }}. {{ vehicle.price_symbol }} {{ vehicle.formatted_price }} contado. En {{ DEALERSHIP_CITY }}.{% endblock %}
 {% block extra_head %}{% vehicle_jsonld vehicle %}{% endblock %}
 {% block og_type %}product{% endblock %}
-{% block og_title %}{{ vehicle.brand.name }} {{ vehicle.model_name }} {{ vehicle.year }} · {{ vehicle.price_symbol }} {{ vehicle.formatted_price }}{% endblock %}
+{% block og_title %}{{ vehicle.brand.name }} {{ vehicle.model_name }} {{ vehicle.year }}, {{ vehicle.price_symbol }} {{ vehicle.formatted_price }}{% endblock %}
 {% block og_description %}{% if vehicle.version %}{{ vehicle.version }}. {% endif %}{{ vehicle.key_specs|join:", " }}.{% if financing.enabled %} Anticipo desde {{ vehicle.price_symbol }} {{ vehicle.formatted_min_down_payment }}.{% endif %} {{ DEALERSHIP_NAME }}, {{ DEALERSHIP_CITY }}.{% endblock %}
 {% block og_image_alt %}{{ vehicle.title }} {{ vehicle.year }}{% endblock %}
 
@@ -29,7 +29,7 @@
         <div class="gallery-stage">
         <div class="gallery-track" tabindex="0" aria-label="Fotos de {{ vehicle.title }}">
             {% for img in images %}
-            <figure class="gallery-slide" style="margin:0">
+            <figure class="gallery-slide">
                 <img src="{{ img.best_url }}" alt="{{ img.caption|default:vehicle.title }}" width="1600" height="1000" {% if forloop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async">
             </figure>
             {% empty %}
@@ -206,7 +206,7 @@
 </div>
 
 {% if similar_vehicles %}
-<section class="section" style="padding-top:0">
+<section class="section section-flush">
     <div class="wrap">
         <div class="section-head">
             <h2 class="section-title">Otros {{ vehicle.brand.name }} en stock</h2>

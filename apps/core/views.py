@@ -87,6 +87,13 @@ class SavedView(TemplateView):
     """Autos guardados con el corazón: la lista vive en el navegador de la persona, la página solo la muestra."""
     template_name = 'core/saved.html'
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        # Para la lista vacía: lo último que entró al stock, así la persona tiene por dónde seguir
+        context['latest_vehicles'] = (Vehicle.objects.filter(status='AVAILABLE').select_related('brand')
+                                      .prefetch_related('images').order_by('-created_at')[:4])
+        return context
+
 
 class AboutView(TemplateView):
     template_name = 'core/about.html'

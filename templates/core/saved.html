@@ -11,11 +11,23 @@
 
 <section class="wrap saved-page" aria-label="Autos guardados">
     <div class="saved-grid" data-saved-list></div>
-    <div class="empty" data-saved-empty hidden>
-        <h2>Todavía no guardaste ningún auto</h2>
-        <p>Tocá el corazón en la foto de una unidad para tenerla a mano y compararla después.</p>
-        <div class="actions"><a href="{% url 'vehicles:catalog' %}" class="btn btn-primary">Ver el stock</a></div>
-    </div>
     <p class="saved-note" data-saved-note hidden>Precio al momento de guardarlo. Abrí la unidad para ver el precio actualizado.</p>
+
+    <div data-saved-empty hidden>
+        <div class="empty saved-empty">
+            <h2>Todavía no guardaste ningún auto</h2>
+            <p>Tocá el corazón <i class="bi bi-heart" aria-hidden="true"></i> en la foto de una unidad para tenerla a mano y compararla después.</p>
+            <div class="actions"><a href="{% url 'vehicles:catalog' %}" class="btn btn-primary">Ver el stock</a></div>
+        </div>
+
+        {% if latest_vehicles %}
+        <div class="section-head saved-latest-head">
+            <h2 class="section-title">Lo último que entró</h2>
+        </div>
+        <div class="grid-cars">
+            {% for vehicle in latest_vehicles %}{% include "vehicles/_vehicle_card.html" %}{% endfor %}
+        </div>
+        {% endif %}
+    </div>
 </section>
 {% endblock %}

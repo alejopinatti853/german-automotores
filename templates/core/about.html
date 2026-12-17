@@ -24,7 +24,7 @@
         </div>
 
         {% if photo_vehicle %}
-        <figure style="margin:0">
+        <figure class="about-photo">
             <div class="photo"><img src="{{ photo_vehicle.cover_image.best_url }}" alt="{{ photo_vehicle.title }}" width="800" height="600" loading="lazy" decoding="async"></div>
             <figcaption class="photo-caption">{{ photo_vehicle.brand.name }} {{ photo_vehicle.model_name }} {{ photo_vehicle.year }}, en stock</figcaption>
         </figure>
@@ -32,7 +32,7 @@
     </div>
 </section>
 
-<section class="section" style="padding-top:0">
+<section class="section section-flush">
     <div class="wrap">
         <div class="section-head"><h2 class="section-title">Cómo comprar</h2></div>
         <ol class="steps">

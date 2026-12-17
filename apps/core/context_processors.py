@@ -1,4 +1,11 @@
+import re
+
 from django.conf import settings
+
+
+def _phone_display(number):
+    """5493584156833 -> +54 9 358 415-6833, como se lee en un cartel o una tarjeta."""
+    return '+' + re.sub(r'^(\d{2})(\d)(\d{3})(\d{3})(\d+)$', r'\1 \2 \3 \4-\5', str(number))
 
 
 def _financing():
@@ -48,6 +55,7 @@ def dealership_info(request):
         'DEALERSHIP_EMAIL': getattr(settings, 'DEALERSHIP_EMAIL', ''),
         'DEMO_MODE': getattr(settings, 'DEMO_MODE', False),
         'DEALERSHIP_WHATSAPP': getattr(settings, 'DEALERSHIP_WHATSAPP', '5493584156833'),
+        'DEALERSHIP_WHATSAPP_DISPLAY': _phone_display(getattr(settings, 'DEALERSHIP_WHATSAPP', '5493584156833')),
         'DEALERSHIP_CURRENCY': getattr(settings, 'DEALERSHIP_CURRENCY', 'ARS'),
         'DEALERSHIP_CURRENCY_SYMBOL': getattr(settings, 'DEALERSHIP_CURRENCY_SYMBOL', '$'),
         'financing': _financing(),

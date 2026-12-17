@@ -4,15 +4,15 @@
 {% block meta_description %}Contacto de {{ DEALERSHIP_NAME }} en {{ DEALERSHIP_CITY }}: WhatsApp{% if DEALERSHIP_ADDRESS %}, dirección{% endif %} y formulario de consulta.{% endblock %}
 
 {% block content %}
-<section class="section">
+<section class="section contact-page">
     <div class="wrap split">
         <div>
             <h1 class="page-title">Contacto</h1>
 
             <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}?text={% filter urlencode %}Hola {{ DEALERSHIP_NAME }}, quería hacerles una consulta.{% endfilter %}"
-               target="_blank" rel="noopener" class="wa-card" style="margin-top:2rem">
+               target="_blank" rel="noopener" class="wa-card">
                 <strong><i class="bi bi-whatsapp" aria-hidden="true"></i> Escribinos por WhatsApp</strong>
-                <span class="tnum">+{{ DEALERSHIP_WHATSAPP }}</span>
+                <span class="tnum">{{ DEALERSHIP_WHATSAPP_DISPLAY }}</span>
             </a>
 
             <dl class="contact-list">
@@ -44,7 +44,7 @@
 
         <div>
             <h2 class="section-title">Dejanos tu consulta</h2>
-            <p style="margin-top:.5rem;color:var(--muted)">Te respondemos por WhatsApp o por teléfono.</p>
+            <p class="section-sub">Te respondemos por WhatsApp o por teléfono, en el horario de la agencia.</p>
             <form action="{% url 'inquiries:create' %}" method="post" class="form-grid">
                 {% csrf_token %}
                 <div class="field">

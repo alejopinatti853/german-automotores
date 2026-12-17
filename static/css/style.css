@@ -1,7 +1,7 @@
 /* ==========================================================================
-   Germán Automotores — hoja de estilos
-   Claro y aireado: foto protagonista, texto negro, un solo acento azul.
-   Space Grotesk (títulos y precios) + DM Sans (texto). Sin frameworks.
+   Germán Automotores: hoja de estilos
+   Foto protagonista, texto negro, azul del cartel para las franjas y rojo solo para acciones.
+   Barlow Condensed (títulos, precios y años) + DM Sans (texto). Sin frameworks.
    ========================================================================== */
 
 :root {
@@ -696,7 +696,7 @@ body.drawer-open { overflow: hidden; }
 .equip h3 { font-family: var(--font-body); font-size: .8125rem; font-weight: 600; color: var(--muted); letter-spacing: 0; margin-bottom: .6rem; }
 .equip ul { list-style: none; display: grid; gap: .45rem; }
 .equip li { display: flex; gap: .55rem; }
-.equip li::before { content: ""; flex: 0 0 6px; height: 6px; margin-top: .55rem; border-radius: 50%; background: var(--accent); }
+.equip li::before { content: ""; flex: 0 0 6px; height: 6px; margin-top: .55rem; border-radius: 50%; background: var(--navy); }
 .prose p + p { margin-top: .8rem; }
 
 .mobile-buy { display: none; }
@@ -768,8 +768,16 @@ body.drawer-open { overflow: hidden; }
 .map { margin: 1.5rem 0 0; border: 1px solid var(--line); border-radius: var(--r-media); overflow: hidden; background: var(--bg-soft); }
 .map iframe { display: block; width: 100%; aspect-ratio: 16 / 10; border: 0; }
 .map figcaption { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; padding: .75rem 1rem; font-size: .875rem; color: var(--ink-2); border-top: 1px solid var(--line); background: #FFF; }
-.advisor-map { display: inline-block; margin-top: .2rem; font-size: .8125rem; font-weight: 600; color: var(--accent); }
-.contact-list a { color: var(--accent); }
+/* Links de texto: tinta subrayada, igual en todas las páginas. El rojo queda para los botones de acción. */
+.advisor-map { display: inline-block; margin-top: .2rem; font-size: .8125rem; font-weight: 600; }
+.advisor-map, .contact-list a, .buy-sold a, .steps a {
+    color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px;
+}
+.advisor-map:hover, .contact-list a:hover, .buy-sold a:hover, .steps a:hover { text-decoration-color: var(--ink); }
+.contact-page .wa-card { margin-top: 2rem; }
+.section-sub { margin-top: .5rem; color: var(--muted); }
+.section-flush { padding-top: 0; }
+.about-photo, .gallery-slide { margin: 0; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.5rem; }
 .form-grid .full { grid-column: 1 / -1; }
 
@@ -977,14 +985,14 @@ body.drawer-open { overflow: hidden; }
 .calc-chips span { display: inline-grid; place-items: center; min-width: 56px; height: 44px; padding: 0 .75rem; border: 1px solid var(--line-strong); border-radius: var(--r-control); font-weight: 600; }
 .calc-chips input:checked + span { background: var(--navy); border-color: var(--navy); color: #FFF; }
 .calc-chips input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
-.calc-result { display: grid; gap: .2rem; padding: .85rem 1rem; border-left: 3px solid var(--accent); background: var(--bg-soft); }
+.calc-result { display: grid; gap: .2rem; padding: .85rem 1rem; border-left: 3px solid var(--navy); background: var(--bg-soft); }
 .calc-result span { font-size: .8125rem; color: var(--muted); }
 .calc-result strong { font-family: var(--font-display); font-size: 1.5rem; color: var(--navy); line-height: 1.1; }
 .calc-result small { font-size: .8125rem; color: var(--ink-2); }
 .calc-note { font-size: .75rem; color: var(--muted); }
 
 /* Texto de la agencia (se edita en el admin) */
-.agency-text { margin-top: 1.25rem; padding-left: 1rem; border-left: 3px solid var(--accent); color: var(--ink-2); max-width: 62ch; }
+.agency-text { margin-top: 1.25rem; color: var(--ink-2); max-width: 62ch; }
 .agency-text p + p { margin-top: .75rem; }
 
 /* --- Portada: foto del destacado de borde a borde con el encabezado encima (estilo showroom) --- */
@@ -1206,6 +1214,12 @@ body.drawer-open { overflow: hidden; }
 .saved-link strong { font-family: var(--font-display); font-size: 1.15rem; font-weight: 700; text-transform: uppercase; line-height: 1.1; }
 .saved-link:hover strong { text-decoration: underline; text-underline-offset: 3px; }
 .saved-note { margin-top: 2rem; font-size: .8125rem; color: var(--muted); }
+/* Lista vacía: el mensaje con su botón y debajo lo último que entró, para no dejar a la persona en una página muerta */
+.saved-empty { padding: 1.5rem 0 2.5rem; border-bottom: 1px solid var(--line); max-width: none; }
+.saved-empty h2 { font-size: 1.5rem; }
+.saved-empty p { max-width: 32rem; }
+.saved-empty .bi-heart { color: var(--ink); }
+.saved-latest-head { margin-top: 2rem; }
 @media (max-width: 860px) { .saved-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem .75rem; } }
 .tabbar a span { white-space: nowrap; }
 @media (max-width: 360px) { .tabbar a { font-size: .6875rem; } }
