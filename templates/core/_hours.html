@@ -1,0 +1,10 @@
+{# Horario agrupado (Lunes a viernes, Sábado, Domingo). main.js marca el grupo de hoy y completa el estado "Abierto ahora". #}
+{{ schedule_data|json_script:"schedule-data" }}
+<dl class="hours" data-hours>
+    {% for group in schedule_groups %}
+    <div data-days="{{ group.first }}-{{ group.last }}"{% if group.closed %} class="is-closed"{% endif %}>
+        <dt>{{ group.label }}<span class="hours-today" hidden> (hoy)</span></dt>
+        <dd class="tnum">{{ group.text }}</dd>
+    </div>
+    {% endfor %}
+</dl>

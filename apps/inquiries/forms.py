@@ -1,7 +1,19 @@
 from django import forms
 from .models import Inquiry
 
+# Motivo de la consulta (formulario de Contacto). No se guarda aparte: va al principio del mensaje.
+TOPIC_CHOICES = [
+    ('unidad', 'Consultar por una unidad'),
+    ('usado', 'Cotizar mi usado'),
+    ('financiacion', 'Financiación'),
+    ('visita', 'Coordinar una visita'),
+    ('otra', 'Otra consulta'),
+]
+
+
 class InquiryForm(forms.ModelForm):
+    topic = forms.ChoiceField(label='Motivo', choices=[('', '')] + TOPIC_CHOICES, required=False)
+
     class Meta:
         model = Inquiry
         fields = ['full_name', 'phone', 'email', 'message', 'vehicle']

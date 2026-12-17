@@ -1,52 +1,22 @@
 {% extends 'base.html' %}
 
 {% block title %}Contacto | {{ DEALERSHIP_NAME }}{% endblock %}
-{% block meta_description %}Contacto de {{ DEALERSHIP_NAME }} en {{ DEALERSHIP_CITY }}: WhatsApp{% if DEALERSHIP_ADDRESS %}, dirección{% endif %} y formulario de consulta.{% endblock %}
+{% block meta_description %}Contacto de {{ DEALERSHIP_NAME }} en {{ DEALERSHIP_CITY }}: WhatsApp, horarios, formulario de consulta y mapa.{% endblock %}
 
 {% block content %}
-<section class="section contact-page">
-    <div class="wrap split">
-        <div>
+{# Contacto: canales y ubicación. Cada dato aparece una sola vez; en esta página el pie no repite la columna de contacto. #}
+
+<section class="section contact-main">
+    <div class="wrap">
+        <header class="contact-head" data-reveal>
             <h1 class="page-title">Contacto</h1>
+            <p class="lead">Escribinos por WhatsApp o dejanos tu consulta y te respondemos en el horario de atención.</p>
+        </header>
 
-            <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}?text={% filter urlencode %}Hola {{ DEALERSHIP_NAME }}, quería hacerles una consulta.{% endfilter %}"
-               target="_blank" rel="noopener" class="wa-card">
-                <strong><i class="bi bi-whatsapp" aria-hidden="true"></i> Escribinos por WhatsApp</strong>
-                <span class="tnum">{{ DEALERSHIP_WHATSAPP_DISPLAY }}</span>
-            </a>
-
-            <dl class="contact-list">
-                <div>
-                    <dt>Dirección</dt>
-                    <dd>
-                        {{ DEALERSHIP_ADDRESS }}<br><a href="{{ DEALERSHIP_DIRECTIONS_URL }}" target="_blank" rel="noopener">Cómo llegar</a>
-                    </dd>
-                </div>
-                <div>
-                    <dt>Horarios</dt>
-                    <dd>{% if DEALERSHIP_HOURS %}{{ DEALERSHIP_HOURS }}{% else %}Consultá por WhatsApp{% if DEMO_MODE %}<span class="demo-inline">horario a confirmar</span>{% endif %}{% endif %}</dd>
-                </div>
-                {% if DEALERSHIP_EMAIL %}
-                <div><dt>Email</dt><dd><a href="mailto:{{ DEALERSHIP_EMAIL }}">{{ DEALERSHIP_EMAIL }}</a></dd></div>
-                {% endif %}
-            </dl>
-
-            <!-- Mapa: se carga recién cuando llega a la pantalla -->
-            <figure class="map">
-                <iframe src="{{ DEALERSHIP_MAP_EMBED }}" title="Mapa: {{ DEALERSHIP_NAME }}, {{ DEALERSHIP_ADDRESS }}"
-                        loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
-                <figcaption>
-                    <span>{{ DEALERSHIP_ADDRESS }}</span>
-                    <a href="{{ DEALERSHIP_DIRECTIONS_URL }}" target="_blank" rel="noopener" class="link-arrow">Cómo llegar</a>
-                </figcaption>
-            </figure>
-        </div>
-
-        <div>
-            <h2 class="section-title">Dejanos tu consulta</h2>
-            <p class="section-sub">Te respondemos por WhatsApp o por teléfono, en el horario de la agencia.</p>
-            <form action="{% url 'inquiries:create' %}" method="post" class="form-grid">
+        <div class="contact-grid">
+            <form action="{% url 'inquiries:create' %}" method="post" class="form-grid contact-form" aria-labelledby="form-title" data-reveal>
                 {% csrf_token %}
+                <h2 id="form-title" class="block-title full">Dejanos tu consulta</h2>
                 <div class="field">
                     <label class="label" for="cName">Nombre</label>
                     <input id="cName" type="text" name="full_name" class="input" required autocomplete="name">
@@ -55,17 +25,58 @@
                     <label class="label" for="cPhone">Teléfono</label>
                     <input id="cPhone" type="tel" name="phone" class="input" placeholder="358 1234567" required autocomplete="tel">
                 </div>
-                <div class="field full">
+                <div class="field">
+                    <label class="label" for="cTopic">Motivo</label>
+                    <select id="cTopic" name="topic" class="select">
+                        <option value="">Elegí una opción</option>
+                        {% for value, label in topics %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="field">
                     <label class="label" for="cEmail">Email (opcional)</label>
                     <input id="cEmail" type="email" name="email" class="input" autocomplete="email">
                 </div>
                 <div class="field full">
                     <label class="label" for="cMsg">Consulta</label>
-                    <textarea id="cMsg" name="message" class="textarea" rows="4" placeholder="Qué auto o moto buscás, si tenés usado para entregar, cómo querés pagar…" required></textarea>
+                    <textarea id="cMsg" name="message" class="textarea" rows="5" placeholder="Qué auto o moto buscás, si tenés usado para entregar, cómo querés pagar…" required></textarea>
                 </div>
-                <div class="full"><button type="submit" class="btn btn-dark">Enviar consulta</button></div>
+                <div class="full"><button type="submit" class="btn btn-primary">Enviar consulta</button></div>
             </form>
+
+            <aside class="contact-side" aria-label="WhatsApp y horarios" data-reveal>
+                <div class="contact-block">
+                    <h2 class="block-title">WhatsApp</h2>
+                    <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}?text={% filter urlencode %}Hola {{ DEALERSHIP_NAME }}, quería hacerles una consulta.{% endfilter %}"
+                       target="_blank" rel="noopener" class="btn btn-wa contact-wa">
+                        <i class="bi bi-whatsapp" aria-hidden="true"></i><span class="tnum">{{ DEALERSHIP_WHATSAPP_DISPLAY }}</span>
+                    </a>
+                    {% if DEALERSHIP_EMAIL %}
+                    <p class="contact-email">Email: <a href="mailto:{{ DEALERSHIP_EMAIL }}">{{ DEALERSHIP_EMAIL }}</a></p>
+                    {% endif %}
+                </div>
+                <div class="contact-block">
+                    <h2 class="block-title">Horarios</h2>
+                    <!-- Lo completa main.js con el horario y la hora de Córdoba -->
+                    <p class="open-now" data-open-status hidden></p>
+                    {% include "core/_hours.html" %}
+                    <p class="hours-note">Feriados: consultá antes de venir.</p>
+                </div>
+            </aside>
         </div>
+    </div>
+</section>
+
+<section class="section contact-map" id="como-llegar" aria-labelledby="ubicacion-title">
+    <div class="wrap contact-map-grid">
+        <div class="contact-place" data-reveal>
+            <h2 id="ubicacion-title" class="section-title">Ubicación</h2>
+            <p class="contact-address"><strong>{{ DEALERSHIP_STREET }}</strong>{{ DEALERSHIP_CITY }}</p>
+            <a href="{{ DEALERSHIP_DIRECTIONS_URL }}" target="_blank" rel="noopener" class="btn btn-dark">Cómo llegar</a>
+        </div>
+        <figure class="map" data-reveal>
+            <iframe src="{{ DEALERSHIP_MAP_EMBED }}" title="Mapa: {{ DEALERSHIP_NAME }}, {{ DEALERSHIP_ADDRESS }}"
+                    width="800" height="500" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+        </figure>
     </div>
 </section>
 {% endblock %}

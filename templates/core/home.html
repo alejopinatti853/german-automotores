@@ -72,14 +72,7 @@
 <section class="brands" aria-labelledby="brands-title" data-reveal>
     <div class="wrap">
         <h2 id="brands-title" class="brands-title">Marcas en stock</h2>
-        <ul class="brands-row">
-            {% for b in brand_strip %}
-            <li><a href="{{ b.url }}" class="brand-item" title="Ver {{ b.name }} ({{ b.count }})">
-                {% if b.logo %}<img src="{% static b.logo %}" alt="{{ b.name }}" width="40" height="40" loading="lazy">{% else %}<span class="brand-word">{{ b.name }}</span>{% endif %}
-                <small class="tnum">{{ b.count }}</small>
-            </a></li>
-            {% endfor %}
-        </ul>
+        {% include "core/_brand_strip.html" %}
     </div>
 </section>
 {% endif %}

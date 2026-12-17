@@ -29,12 +29,54 @@ class CoreViewsTestCase(TestCase):
     def test_about_page(self):
         response = self.client.get(reverse('core:about'))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Cómo comprar')
+        self.assertContains(response, '<title>Nosotros |')
+        self.assertContains(response, 'Cómo trabajamos')
+        # Nosotros es solo identidad: nada de stock, marcas, horarios ni mapa
+        for text in ('Últimos ingresos', 'Marcas en stock', 'id="schedule-data"', '<iframe', 'demo-slot'):
+            self.assertNotContains(response, text)
 
     def test_contact_page(self):
+        from django.conf import settings
+        from .context_processors import _phone_display
         response = self.client.get(reverse('core:contact'))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Dejanos tu consulta')
+        self.assertContains(response, 'id="schedule-data"')
+        self.assertContains(response, '<iframe', count=1)
+        # El número aparece una sola vez: el pie no repite la columna de contacto en esta página
+        self.assertContains(response, _phone_display(settings.DEALERSHIP_WHATSAPP), count=1)
+        days = {row['name']: row['text'] for row in response.context['schedule']}
+        self.assertEqual(days['Lunes'], '9 a 13 y 16 a 20')
+        self.assertEqual(days['Sábado'], '9 a 13')
+        self.assertEqual(days['Domingo'], 'Cerrado')
+
+    def test_parse_schedule(self):
+        from .hours import parse_schedule, schedule_rows
+        week = parse_schedule('1-5 09:00-13:00 16:30-20:00; 6 9:00-13:00; 9 10:00-12:00; 7 basura')
+        self.assertEqual(week[0], [('09:00', '13:00'), ('16:30', '20:00')])
+        self.assertEqual(week[5], [('09:00', '13:00')])
+        self.assertEqual(week[6], [])
+        self.assertEqual(schedule_rows('3 08:30-12:00')[2]['text'], '8:30 a 12')
+
+    def test_schedule_groups(self):
+        from .hours import schedule_groups, schedule_rows
+        groups = schedule_groups(schedule_rows('1-5 09:00-13:00 16:00-20:00; 6 09:00-13:00'))
+        self.assertEqual([(g['label'], g['text'], g['first'], g['last']) for g in groups], [
+            ('Lunes a viernes', '9 a 13 y 16 a 20', 0, 4),
+            ('Sábado', '9 a 13', 5, 5),
+            ('Domingo', 'Cerrado', 6, 6),
+        ])
+        self.assertEqual(schedule_groups(schedule_rows('6-7 10:00-13:00'))[1]['label'], 'Sábado y domingo')
+        self.assertEqual(schedule_rows('')[0]['text'], 'Cerrado')
+
+    def test_contact_form_topic_goes_into_message(self):
+        from apps.inquiries.models import Inquiry
+        self.client.post(reverse('inquiries:create'), {
+            'full_name': 'Prueba', 'phone': '3581234567', 'topic': 'usado', 'message': 'Tengo un Gol 2015',
+        })
+        inquiry = Inquiry.objects.latest('created_at')
+        self.assertEqual(inquiry.message, 'Motivo: Cotizar mi usado\nTengo un Gol 2015')
+        self.assertEqual(inquiry.source, 'CONTACT_FORM')
 
     def test_home_with_external_image_only(self):
         """La home no debe romperse si la foto de portada es solo una URL externa."""

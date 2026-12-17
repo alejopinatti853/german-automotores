@@ -62,7 +62,7 @@
             <nav class="main-nav" id="mainNav" aria-label="Principal">
                 <a href="{% url 'vehicles:catalog' %}" class="{% if url_name == 'catalog' or url_name == 'detail' %}is-active{% endif %}">Stock</a>
                 <a href="{% url 'core:tradein' %}" class="{% if url_name == 'tradein' %}is-active{% endif %}">Cotizá tu usado</a>
-                <a href="{% url 'core:about' %}" class="{% if url_name == 'about' %}is-active{% endif %}">La agencia</a>
+                <a href="{% url 'core:about' %}" class="{% if url_name == 'about' %}is-active{% endif %}">Nosotros</a>
                 <a href="{% url 'core:contact' %}" class="{% if url_name == 'contact' %}is-active{% endif %}">Contacto</a>
                 <a href="{% url 'core:saved' %}" class="nav-saved{% if url_name == 'saved' %} is-active{% endif %}"><i class="bi bi-heart" aria-hidden="true"></i> Guardados <span class="saved-count tnum" data-saved-count hidden></span></a>
                 <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}?text={% filter urlencode %}Hola {{ DEALERSHIP_NAME }}, estoy viendo la web y tengo una consulta.{% endfilter %}"
@@ -109,9 +109,11 @@
                 <h2 class="footer-title">Secciones</h2>
                 <a href="{% url 'vehicles:catalog' %}">Stock</a>
                 <a href="{% url 'core:tradein' %}">Cotizá tu usado</a>
-                <a href="{% url 'core:about' %}">La agencia</a>
+                <a href="{% url 'core:about' %}">Nosotros</a>
                 <a href="{% url 'core:contact' %}">Contacto</a>
             </nav>
+            {# En Contacto estos datos ya están en la página: el pie no los repite #}
+            {% if request.resolver_match.url_name != 'contact' %}
             <div>
                 <h2 class="footer-title">Contacto</h2>
                 <a href="https://wa.me/{{ DEALERSHIP_WHATSAPP }}" target="_blank" rel="noopener" class="tnum">WhatsApp <span class="nowrap">{{ DEALERSHIP_WHATSAPP_DISPLAY }}</span></a>
@@ -119,6 +121,7 @@
                 {% if DEALERSHIP_HOURS %}<span>{{ DEALERSHIP_HOURS }}</span>{% endif %}
                 {% if DEALERSHIP_EMAIL %}<a href="mailto:{{ DEALERSHIP_EMAIL }}">{{ DEALERSHIP_EMAIL }}</a>{% endif %}
             </div>
+            {% endif %}
         </div>
         <div class="wrap footer-bottom">
             <span>&copy; {% now "Y" %} {{ DEALERSHIP_NAME }}</span>

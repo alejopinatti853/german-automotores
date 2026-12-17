@@ -5,7 +5,7 @@ from django.conf import settings
 import re
 
 from .models import Inquiry, WhatsAppClick
-from .forms import InquiryForm
+from .forms import InquiryForm, TOPIC_CHOICES
 from apps.vehicles.models import Vehicle
 
 class InquiryCreateView(CreateView):
@@ -19,6 +19,9 @@ class InquiryCreateView(CreateView):
                 f"Consulta por {inquiry.vehicle.title} ({inquiry.vehicle.year})"
                 if inquiry.vehicle else "Consulta general"
             )
+        topic = dict(TOPIC_CHOICES).get(form.cleaned_data.get('topic') or '')
+        if topic:
+            inquiry.message = f"Motivo: {topic}\n{inquiry.message}"
         inquiry.source = 'CATALOG_DETAIL' if inquiry.vehicle else 'CONTACT_FORM'
         inquiry.save()
         messages.success(

@@ -515,4 +515,55 @@
         box.addEventListener('change', update);
         update();
     });
+
+    /* ---------- Contacto: "Abierto ahora" y el día de hoy marcado en la tabla, con la hora de Córdoba ---------- */
+    const scheduleEl = document.getElementById('schedule-data');
+    if (scheduleEl) {
+        const week = JSON.parse(scheduleEl.textContent); // lunes a domingo: [["09:00","13:00"], ...]
+        const days = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+        const toMin = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+        const show = (t) => { const [h, m] = t.split(':'); return m === '00' ? String(Number(h)) : `${Number(h)}:${m}`; };
+        const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+            timeZone: 'America/Argentina/Cordoba', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+        }).formatToParts(new Date()).map((p) => [p.type, p.value]));
+        const today = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(parts.weekday);
+        const now = Number(parts.hour) * 60 + Number(parts.minute);
+
+        if (today >= 0 && week.some((d) => d.length)) {
+            const current = week[today].find(([a, b]) => now >= toMin(a) && now < toMin(b));
+            let text;
+            if (current) {
+                text = `Abierto ahora. Cierra a las ${show(current[1])}`;
+            } else {
+                const later = week[today].find(([a]) => toMin(a) > now);
+                if (later) {
+                    text = `Cerrado ahora. Abre hoy a las ${show(later[0])}`;
+                } else {
+                    for (let i = 1; i <= 7; i += 1) {
+                        const d = (today + i) % 7;
+                        if (week[d].length) {
+                            const when = i === 1 ? 'mañana' : `el ${days[d].toLowerCase()}`;
+                            text = `Cerrado ahora. Abre ${when} a las ${show(week[d][0][0])}`;
+                            break;
+                        }
+                    }
+                }
+            }
+            document.querySelectorAll('[data-open-status]').forEach((el) => {
+                el.textContent = text;
+                el.classList.toggle('is-open', Boolean(current));
+                el.hidden = false;
+            });
+
+            // Filas agrupadas: data-days="0-4" es lunes a viernes
+            const row = [...document.querySelectorAll('[data-hours] [data-days]')].find((el) => {
+                const [first, last] = el.dataset.days.split('-').map(Number);
+                return today >= first && today <= last;
+            });
+            if (row) {
+                row.classList.add('is-today');
+                row.querySelector('.hours-today').hidden = false;
+            }
+        }
+    }
 })();

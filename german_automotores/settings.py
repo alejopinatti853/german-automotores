@@ -271,6 +271,9 @@ DEALERSHIP_CURRENCY_SYMBOL = os.getenv('DEALERSHIP_CURRENCY_SYMBOL', '$')
 DEALERSHIP_ADVISOR_NAME = os.getenv('DEALERSHIP_ADVISOR_NAME', '').strip()
 DEALERSHIP_HOURS = os.getenv('DEALERSHIP_HOURS', '').strip() or 'Lunes a viernes de 9 a 13 y de 16 a 20. Sábados de 9 a 13'
 DEALERSHIP_EMAIL = os.getenv('DEALERSHIP_EMAIL', '').strip()
+# Mismo horario, por día, para la tabla de Contacto y el aviso "Abierto ahora" (ver apps/core/hours.py).
+# Si cambiás DEALERSHIP_HOURS, cambiá también este.
+DEALERSHIP_SCHEDULE = os.getenv('DEALERSHIP_SCHEDULE', '').strip() or '1-5 09:00-13:00 16:00-20:00; 6 09:00-13:00'
 
 # Modo demostracion: franja visible, sin indexar en buscadores y datos marcados
 # como de ejemplo. Se apaga con DEMO_MODE=False cuando la agencia lo adopte.

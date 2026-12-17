@@ -1,50 +1,88 @@
 {% extends 'base.html' %}
 
-{% block title %}La agencia | {{ DEALERSHIP_NAME }}{% endblock %}
-{% block meta_description %}{{ DEALERSHIP_NAME }}: autos y motos usados y 0 km en {{ DEALERSHIP_CITY }}. Cómo comprar y entregar tu usado{% if financing.enabled %} y financiar{% endif %}.{% endblock %}
+{% block title %}Nosotros | {{ DEALERSHIP_NAME }}{% endblock %}
+{% block meta_description %}Quiénes somos en {{ DEALERSHIP_NAME }}, {{ DEALERSHIP_CITY }}: cómo comprás, cómo tomamos tu usado, la financiación y los papeles.{% endblock %}
 
 {% block content %}
-<section class="section">
-    <div class="wrap split">
-        <div>
-            <h1 class="page-title">{{ DEALERSHIP_NAME }}</h1>
-            <p class="lead">Compra y venta de autos y motos, usados y 0 km. Todo el stock está publicado con fotos, ficha técnica y precio, y cada unidad se consulta directo por WhatsApp.</p>
+{# Nosotros: solo identidad y forma de trabajo. Dirección, horarios y WhatsApp viven en Contacto y en el pie. #}
 
-            {% if agency.about_text %}
-            <div class="agency-text">{{ agency.about_text|linebreaks }}</div>
-            {% elif DEMO_MODE %}
-            <div class="demo-slot">
-                <strong>Espacio para la historia de la agencia</strong>
-                Año de apertura, quiénes atienden, fotos del salón y del equipo. Se completa con información de la concesionaria.
-            </div>
-            {% endif %}
-
-            <p class="stock-line tnum">Hoy hay <strong>{{ total_stock }} unidad{{ total_stock|pluralize:"es" }} en stock</strong> de {{ brand_count }} marca{{ brand_count|pluralize }}, entre {{ body_count }} tipo{{ body_count|pluralize }} de vehículo.{% if moto_count %} {{ moto_count }} {% if moto_count == 1 %}es moto{% else %}son motos{% endif %}.{% endif %}</p>
-            <a href="{% url 'vehicles:catalog' %}" class="btn btn-dark">Ver el stock</a>
+<section class="section about-intro">
+    <div class="wrap about-intro-grid">
+        <div data-reveal>
+            <h1 class="page-title">Nosotros</h1>
         </div>
-
-        {% if photo_vehicle %}
-        <figure class="about-photo">
-            <div class="photo"><img src="{{ photo_vehicle.cover_image.best_url }}" alt="{{ photo_vehicle.title }}" width="800" height="600" loading="lazy" decoding="async"></div>
-            <figcaption class="photo-caption">{{ photo_vehicle.brand.name }} {{ photo_vehicle.model_name }} {{ photo_vehicle.year }}, en stock</figcaption>
-        </figure>
-        {% endif %}
+        {# El texto del panel es la presentación; si está vacío, va una frase corta para no dejar la página sin decir quiénes son #}
+        <div class="about-text" data-reveal>
+            {% if agency.about_text %}{{ agency.about_text|linebreaks }}{% else %}<p>{{ DEALERSHIP_NAME }} es una agencia de autos y motos, usados y 0 km, en {{ DEALERSHIP_CITY }}.</p>{% endif %}
+        </div>
     </div>
 </section>
 
-<section class="section section-flush">
+{% comment %}
+Fotos de la agencia: por ahora cada lugar muestra un cartel con lo que va.
+Cuando estén, reemplazar cada div about-photo-slot por una img con alt, width="1200" height="900" y loading="lazy".
+{% endcomment %}
+<section class="about-photos" aria-label="Fotos de la agencia">
+    <div class="wrap about-photos-grid" data-reveal>
+        <div class="about-photo about-photo-main">
+            <div class="about-photo-slot">
+                <i class="bi bi-camera" aria-hidden="true"></i>
+                <strong>Foto del frente de la agencia</strong>
+                <span>Vista desde la calle, con el cartel. Próximamente.</span>
+            </div>
+        </div>
+        <div class="about-photo">
+            <div class="about-photo-slot">
+                <i class="bi bi-camera" aria-hidden="true"></i>
+                <strong>Foto del salón</strong>
+                <span>Adentro, con unidades en exhibición. Próximamente.</span>
+            </div>
+        </div>
+        <div class="about-photo">
+            <div class="about-photo-slot">
+                <i class="bi bi-camera" aria-hidden="true"></i>
+                <strong>Foto de la oficina</strong>
+                <span>Donde se atiende y se firman los papeles. Próximamente.</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section about-work" aria-labelledby="trabajo-title">
     <div class="wrap">
-        <div class="section-head"><h2 class="section-title">Cómo comprar</h2></div>
-        <ol class="steps">
-            <li><strong>Elegí la unidad</strong><span>Filtrá por tipo, marca, año o precio y mirá fotos y ficha de cada unidad.</span></li>
-            <li><strong>Cotizá tu usado</strong><span>Mandá modelo, año y kilómetros desde <a href="{% url 'core:tradein' %}">Cotizá tu usado</a> y te pasamos la tasación para entregarlo en parte de pago.</span></li>
-            {% if financing.enabled %}
-            <li><strong>Armá la financiación</strong><span class="tnum">Anticipo desde el {{ financing.min_down_pct }}% y el saldo hasta en {{ financing.max_installments }} cuotas fijas.</span></li>
-            {% else %}
-            <li><strong>Reservá la unidad</strong><span>Con una seña la apartamos a tu nombre mientras coordinamos el pago y la transferencia.</span></li>
-            {% endif %}
-            <li><strong>Vení a verlo</strong><span>Coordinamos la visita para que lo veas en persona{% if DEALERSHIP_ADDRESS %} en {{ DEALERSHIP_ADDRESS }}{% endif %}.</span></li>
-        </ol>
+        <h2 id="trabajo-title" class="section-title" data-reveal>Cómo trabajamos</h2>
+        <dl class="work-list" data-reveal-group>
+            <div>
+                <dt>Compra</dt>
+                <dd>Cada unidad está publicada con fotos, ficha y precio. La ves en la agencia antes de decidir y, si te sirve, la reservás con una seña.</dd>
+            </div>
+            <div>
+                <dt>Permuta</dt>
+                <dd>Tomamos tu usado en parte de pago. Pasanos modelo, año y kilómetros en <a href="{% url 'core:tradein' %}">Cotizá tu usado</a> y te mandamos la cotización.</dd>
+            </div>
+            <div>
+                <dt>Financiación</dt>
+                {% if financing.enabled %}
+                <dd class="tnum">Anticipo desde el {{ financing.min_down_pct }}% y el saldo hasta en {{ financing.max_installments }} cuotas fijas. Cada ficha tiene su calculadora.</dd>
+                {% else %}
+                <dd>Armamos el plan según la unidad y cuánto querés entregar.</dd>
+                {% endif %}
+            </div>
+            <div>
+                <dt>Documentación</dt>
+                <dd>Te decimos qué papeles hacen falta y coordinamos la transferencia para que retires la unidad a tu nombre.</dd>
+            </div>
+        </dl>
+    </div>
+</section>
+
+<section class="about-close" aria-labelledby="cierre-title">
+    <div class="wrap about-close-inner" data-reveal>
+        <h2 id="cierre-title" class="block-title">¿Ya sabés qué buscás?</h2>
+        <div class="about-close-actions">
+            <a href="{% url 'vehicles:catalog' %}" class="btn btn-primary">Ver el stock</a>
+            <a href="{% url 'core:contact' %}" class="btn btn-line">Contacto</a>
+        </div>
     </div>
 </section>
 {% endblock %}

@@ -533,7 +533,13 @@ class MobileImprovementsTestCase(TestCase):
         self.assertContains(response, 'value="12345678" selected')
 
     def test_hours_shown_on_contact(self):
-        self.assertContains(self.client.get('/contacto/'), 'Lunes a viernes de 9 a 13')
+        # En Contacto el horario va en la tabla de la página (el pie no lo repite ahí)
+        response = self.client.get('/contacto/')
+        self.assertContains(response, 'Lunes a viernes<span class="hours-today"')
+        self.assertContains(response, '9 a 13 y 16 a 20')
+        self.assertNotContains(response, 'Lunes a viernes de 9 a 13')
+        # En el resto del sitio el pie sí lo muestra
+        self.assertContains(self.client.get('/nosotros/'), 'Lunes a viernes de 9 a 13')
 
 
 class HighlightAndPriceRangesTestCase(TestCase):

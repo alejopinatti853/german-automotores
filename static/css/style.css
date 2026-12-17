@@ -760,13 +760,6 @@ body.drawer-open { overflow: hidden; }
 .steps strong { display: block; color: var(--ink); font-family: var(--font-display); font-size: 1.375rem; font-weight: 700; margin-bottom: .35rem; }
 .steps span { font-size: .9375rem; }
 
-.wa-card {
-    display: block; padding: 1.75rem; border-radius: var(--r-media); background: var(--ink); color: #D4D4D8;
-    transition: background-color .25s;
-}
-.wa-card:hover { background: #000; }
-.wa-card strong { display: flex; align-items: center; gap: .6rem; margin: 0 0 .35rem; font-family: var(--font-display); font-size: 1.6rem; font-weight: 600; letter-spacing: 0; color: #FFF; }
-.wa-card strong i { color: #4ADE80; }
 .contact-list { margin-top: 1.5rem; border-top: 1px solid var(--line); }
 .contact-list div { padding: 1rem 0; border-bottom: 1px solid var(--line); }
 .contact-list dt { font-size: .8125rem; color: var(--muted); }
@@ -780,7 +773,92 @@ body.drawer-open { overflow: hidden; }
     color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px;
 }
 .advisor-map:hover, .contact-list a:hover, .buy-sold a:hover, .steps a:hover { text-decoration-color: var(--ink); }
-.contact-page .wa-card { margin-top: 2rem; }
+
+/* ==========================================================================
+   Nosotros y Contacto: páginas cortas, cada dato una sola vez.
+   Nosotros = quiénes son y cómo trabajan. Contacto = canales, horarios y ubicación.
+   ========================================================================== */
+.work-list a, .contact-email a { font-weight: 600; color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+.work-list a:hover, .contact-email a:hover { text-decoration-color: var(--ink); }
+
+/* --- Nosotros --- */
+.about-intro-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1.5rem clamp(2.5rem, 6vw, 6rem); align-items: end; }
+.about-intro .lead { margin-top: .75rem; }
+.about-text { max-width: 60ch; font-size: 1.0625rem; color: var(--ink-2); }
+.about-text p + p { margin-top: .9rem; }
+/* Fotos de la agencia: frente grande a la izquierda, salón y oficina a la derecha.
+   Mientras no estén, cada lugar muestra un cartel gris con lo que va (no es una caja vacía: dice qué foto falta). */
+.about-photos { padding-bottom: clamp(3rem, 7vw, 5.5rem); }
+.about-photos-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: .6rem; aspect-ratio: 2 / 1; }
+.about-photo { min-height: 0; overflow: hidden; border-radius: var(--r-media); background: var(--bg-soft); }
+.about-photo-main { grid-row: span 2; }
+.about-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.about-photo-slot { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem; height: 100%; padding: 1rem; border: 1px solid var(--line); border-radius: var(--r-media); text-align: center; color: var(--muted); }
+.about-photo-slot .bi { font-size: 1.5rem; color: var(--ink-2); }
+.about-photo-slot strong { font-family: var(--font-display); font-size: 1.3rem; font-weight: 700; line-height: 1.15; color: var(--ink); }
+.about-photo-slot span { max-width: 26ch; font-size: .875rem; }
+.about-photo-main .about-photo-slot strong { font-size: 1.6rem; }
+@media (max-width: 600px) {
+    .about-photos-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; aspect-ratio: auto; }
+    .about-photo { aspect-ratio: 1 / 1; }
+    .about-photo-main { grid-column: 1 / -1; grid-row: auto; aspect-ratio: 16 / 10; }
+    .about-photo-slot { padding: .75rem; }
+    .about-photo-slot strong { font-size: 1.1rem; }
+    .about-photo-slot span { font-size: .8125rem; }
+}
+.about-work { padding-top: 0; }
+.work-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(2rem, 5vw, 4.5rem); margin-top: 1.75rem; border-top: 1px solid var(--ink); }
+.work-list div { padding: 1.5rem 0; border-bottom: 1px solid var(--line); }
+.work-list dt { font-family: var(--font-display); font-size: 1.6rem; font-weight: 700; line-height: 1.1; color: var(--ink); }
+.work-list dd { max-width: 46ch; margin-top: .4rem; color: var(--ink-2); }
+.about-close { padding: clamp(2.25rem, 5vw, 3.25rem) 0; background: var(--bg-soft); border-top: 1px solid var(--line); }
+.about-close-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.25rem 2rem; }
+.about-close .block-title { margin: 0; font-size: clamp(1.6rem, 3vw, 2rem); }
+.about-close-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+
+/* --- Contacto --- */
+.contact-head .lead { margin-top: .75rem; }
+.contact-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 2.5rem clamp(2.5rem, 6vw, 5.5rem); align-items: start; margin-top: clamp(2rem, 4vw, 3rem); }
+.contact-form { margin-top: 0; }
+.contact-form .block-title { margin-bottom: .25rem; }
+.contact-side { display: grid; gap: 2.25rem; padding-left: clamp(1.5rem, 3vw, 2.5rem); border-left: 1px solid var(--line); }
+.contact-block .block-title { margin-bottom: .75rem; }
+.contact-wa { width: 100%; min-height: 52px; gap: .6rem; font-size: 1.0625rem; }
+.contact-wa .bi { font-size: 1.2rem; }
+.contact-email { margin-top: .75rem; font-size: .9375rem; color: var(--ink-2); }
+
+/* Estado "Abierto ahora": el punto marca un estado real (verde abierto, gris cerrado) */
+.open-now { display: flex; align-items: center; gap: .5rem; margin-bottom: .75rem; font-weight: 600; color: var(--ink-2); }
+.open-now::before { content: ''; flex: 0 0 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.open-now.is-open { color: var(--ink); }
+.open-now.is-open::before { background: var(--wa); }
+.hours { border-top: 1px solid var(--line); }
+.hours div { display: flex; justify-content: space-between; gap: 1rem; padding: .65rem .5rem; border-bottom: 1px solid var(--line); }
+.hours dt { color: var(--ink-2); }
+.hours dd { font-weight: 600; color: var(--ink); text-align: right; }
+.hours .is-closed dd { font-weight: 400; color: var(--muted); }
+.hours .is-today { background: var(--bg-soft); }
+.hours .is-today dt { font-weight: 600; color: var(--ink); }
+.hours-note { margin-top: .75rem; font-size: .875rem; color: var(--muted); }
+
+.contact-map { background: var(--bg-soft); }
+.contact-map-grid { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 2rem clamp(2rem, 5vw, 4rem); align-items: center; }
+.contact-address { margin: 1rem 0 1.25rem; color: var(--ink-2); }
+.contact-address strong { display: block; font-family: var(--font-display); font-size: 1.75rem; font-weight: 700; line-height: 1.1; color: var(--ink); }
+.contact-map .map { margin: 0; background: #FFF; }
+
+@media (max-width: 900px) {
+    .about-intro-grid, .contact-grid, .contact-map-grid { grid-template-columns: minmax(0, 1fr); }
+    .work-list { grid-template-columns: minmax(0, 1fr); }
+    /* En el celular WhatsApp va primero (es el canal más rápido) y el formulario después */
+    .contact-side { order: -1; padding: 0 0 2.25rem; border-left: 0; border-bottom: 1px solid var(--line); }
+}
+@media (max-width: 600px) {
+    .about-close-actions { width: 100%; }
+    .about-close-actions .btn, .contact-place .btn { flex: 1 1 auto; width: 100%; }
+    .contact-map .map iframe { aspect-ratio: 4 / 3; }
+}
+
 .section-sub { margin-top: .5rem; color: var(--muted); }
 .section-flush { padding-top: 0; }
 .about-photo, .gallery-slide { margin: 0; }
@@ -853,7 +931,7 @@ body.drawer-open { overflow: hidden; }
     .hero-steps button { height: 44px; }
     .link-arrow, .advisor-map { display: inline-flex; align-items: center; min-height: 44px; }
     .footer-grid > * { gap: 0; }
-    .footer-grid a, .footer-bottom a { display: inline-flex; align-items: center; min-height: 44px; }
+    .footer-grid a, .footer-bottom a { display: inline-flex; align-items: center; gap: .3em; min-height: 44px; }
     .footer-bottom { align-items: center; }
 }
 
@@ -928,7 +1006,6 @@ body.drawer-open { overflow: hidden; }
 .tradein-full { margin-top: 1rem; }
 .form-note { margin-top: .6rem; font-size: .8125rem; color: var(--muted); }
 .tradein-more { color: #FFF; text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
-.steps a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
 @media (max-width: 860px) {
     .steps-3 { gap: .75rem; margin-top: 1.25rem; }
     .steps-3 li { display: grid; grid-template-columns: 2rem 1fr; column-gap: .5rem; padding-top: .6rem; }
@@ -1000,8 +1077,6 @@ body.drawer-open { overflow: hidden; }
 .calc-note { font-size: .75rem; color: var(--muted); }
 
 /* Texto de la agencia (se edita en el admin) */
-.agency-text { margin-top: 1.25rem; color: var(--ink-2); max-width: 62ch; }
-.agency-text p + p { margin-top: .75rem; }
 
 /* --- Portada: foto del destacado de borde a borde con el encabezado encima (estilo showroom) --- */
 .has-cover:not(.menu-open) .site-header:not(.is-scrolled)::before { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }

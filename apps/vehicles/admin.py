@@ -487,5 +487,5 @@ class AgencyInfoAdmin(admin.ModelAdmin):
         return False
 
     def response_change(self, request, obj):
-        self.message_user(request, 'Texto guardado. Ya se ve en la página La agencia.', messages.SUCCESS)
+        self.message_user(request, 'Texto guardado. Ya se ve en la página Nosotros.', messages.SUCCESS)
         return redirect(reverse('admin:vehicles_agencyinfo_change', args=[obj.pk]))

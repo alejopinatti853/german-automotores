@@ -99,18 +99,10 @@ class AboutView(TemplateView):
     template_name = 'core/about.html'
 
     def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        available = Vehicle.objects.filter(status='AVAILABLE')
-        # Solo datos reales que salen del stock cargado
+        # Nosotros: solo el texto de la agencia (editable en el panel); stock, marcas y horarios van en otras páginas
         from apps.vehicles.models import AgencyInfo
+        context = super().get_context_data(**kwargs)
         context['agency'] = AgencyInfo.load()
-        context['total_stock'] = available.count()
-        context['brand_count'] = available.values('brand').distinct().count()
-        context['body_count'] = available.values('body_type').distinct().count()
-        context['moto_count'] = available.filter(body_type__in=Vehicle.MOTO_TYPES).count()
-        context['photo_vehicle'] = next(
-            (v for v in available.filter(is_featured=True).select_related('brand').prefetch_related('images')
-             if v.cover_image), None)
         return context
 
 class TradeInView(TemplateView):
@@ -129,6 +121,18 @@ class TradeInView(TemplateView):
 
 class ContactView(TemplateView):
     template_name = 'core/contact.html'
+
+    def get_context_data(self, **kwargs):
+        from apps.inquiries.forms import TOPIC_CHOICES
+        from .hours import schedule_groups, schedule_rows
+        context = super().get_context_data(**kwargs)
+        rows = schedule_rows()
+        context['schedule'] = rows
+        context['schedule_groups'] = schedule_groups(rows)
+        # Para el aviso "Abierto ahora": tramos de lunes a domingo, en la hora de Córdoba (main.js)
+        context['schedule_data'] = [[list(span) for span in row['spans']] for row in rows]
+        context['topics'] = TOPIC_CHOICES
+        return context
 
 
 def robots_txt(request):
