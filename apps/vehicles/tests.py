@@ -572,3 +572,21 @@ class HighlightAndPriceRangesTestCase(TestCase):
     def test_few_cars_hide_price_ranges(self):
         Vehicle.objects.filter(pk__in=[c.pk for c in self.cars[:5]]).delete()
         self.assertEqual(self.client.get(reverse('vehicles:catalog')).context['price_ranges'], [])
+
+
+class PhotoCreditTestCase(TestCase):
+    """Las fotos de terceros se marcan como ilustrativas y citan al autor una sola vez."""
+
+    def test_credit_shown_once_per_author(self):
+        from apps.vehicles.models import VehicleImage
+        brand = Brand.objects.create(name='Peugeot')
+        car = Vehicle.objects.create(title='Peugeot 208', brand=brand, model_name='208', year=2022,
+                                     mileage=1000, price=Decimal('20000000'))
+        detail = self.client.get(car.get_absolute_url())
+        self.assertNotContains(detail, 'ilustrativa')
+        for n in range(2):
+            VehicleImage.objects.create(vehicle=car, external_url=f'https://example.com/{n}.jpg', is_cover=n == 0,
+                                        order=n, credit='Autor X, CC BY 4.0', credit_url=f'https://example.com/foto{n}')
+        detail = self.client.get(car.get_absolute_url())
+        self.assertContains(detail, 'Fotos ilustrativas del modelo, no de esta unidad.')
+        self.assertContains(detail, 'Autor X, CC BY 4.0', count=1)

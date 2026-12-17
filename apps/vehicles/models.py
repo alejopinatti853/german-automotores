@@ -175,6 +175,16 @@ class Vehicle(models.Model):
                 return img
         return images[0] if images else None
 
+    @property
+    def photo_credits(self):
+        """Fotos de terceros: la ficha las marca como ilustrativas y cita a cada autor una vez.
+        Devuelve (cantidad de fotos con crédito, [(crédito, link), ...] sin repetidos)."""
+        credited = [img for img in self.images.all() if img.credit]
+        unique = {}
+        for img in credited:
+            unique.setdefault(img.credit, img.credit_url)  # mismo autor: se cita una vez, con el link de su primera foto
+        return len(credited), list(unique.items())
+
     def get_whatsapp_url(self, phone_number="5493584156833"):
         """Genera el link directo para consultar por WhatsApp."""
         msg = (
@@ -232,6 +242,10 @@ class VehicleImage(models.Model):
     external_url = models.URLField('URL externa de imagen', blank=True, max_length=500,
                                    help_text='URL externa (Unsplash, Cloudinary, etc.). Se usa si no hay archivo local.')
     caption = models.CharField('Leyenda (opcional)', max_length=120, blank=True)
+    credit = models.CharField('Crédito (fotos de terceros)', max_length=160, blank=True,
+                              help_text='Autor y licencia, si la foto no es de la agencia. Ej.: Just a Man, CC BY 4.0. '
+                                        'Si se completa, la foto se muestra como ilustrativa.')
+    credit_url = models.URLField('Link a la foto original', max_length=500, blank=True)
     is_cover = models.BooleanField('Portada', default=False)
     order = models.PositiveIntegerField('Orden', default=0)
     created_at = models.DateTimeField(auto_now_add=True)

@@ -107,7 +107,7 @@ class VehicleImageInline(admin.TabularInline):
     """Fotos ya cargadas, en grilla. Las nuevas se suben con "Agregar fotos"."""
     model = VehicleImage
     extra = 0
-    fields = ['preview', 'caption', 'is_cover', 'order']
+    fields = ['preview', 'caption', 'credit', 'credit_url', 'is_cover', 'order']
     readonly_fields = ['preview']
     verbose_name = 'foto'
     verbose_name_plural = 'Fotos cargadas'

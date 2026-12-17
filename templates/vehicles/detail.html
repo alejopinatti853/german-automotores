@@ -51,6 +51,10 @@
             {% endfor %}
         </div>
         {% endif %}
+        {% with credits=vehicle.photo_credits %}{% if credits.0 %}
+        <p class="photo-credit">Foto{{ credits.0|pluralize }} ilustrativa{{ credits.0|pluralize }} del modelo, no de esta unidad.
+            {% for credit, url in credits.1 %}<a href="{{ url }}" target="_blank" rel="noopener">{{ credit }}</a>{% if not forloop.last %}; {% endif %}{% endfor %}. Vía Wikimedia Commons.</p>
+        {% endif %}{% endwith %}
     </div>
 
     <!-- Compra -->
