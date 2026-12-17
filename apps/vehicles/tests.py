@@ -339,7 +339,9 @@ class UsefulExtrasTestCase(TestCase):
         self.assertContains(response, 'storyCanvas')
         self.assertContains(response, 'US$ 30.000')
         change = self.client.get(reverse('admin:vehicles_vehicle_change', args=[self.dolares.pk]))
-        self.assertContains(change, 'Imagen para Instagram')
+        self.assertContains(change, 'Publicar en redes')
+        self.assertContains(response, 'Precio contado: US$ 30.000')
+        self.assertContains(response, 'Tomamos tu usado.')
 
 
 class MobileAdminTestCase(TestCase):
@@ -532,3 +534,41 @@ class MobileImprovementsTestCase(TestCase):
 
     def test_hours_shown_on_contact(self):
         self.assertContains(self.client.get('/contacto/'), 'Lunes a viernes de 9 a 13')
+
+
+class HighlightAndPriceRangesTestCase(TestCase):
+    def setUp(self):
+        self.brand = Brand.objects.create(name='Fiat')
+        self.cars = [
+            Vehicle.objects.create(title=f'Fiat Cronos {i}', brand=self.brand, model_name=f'Cronos {i}', year=2020,
+                                   mileage=1000, price=Decimal(price))
+            for i, price in enumerate([9_000_000, 11_000_000, 14_000_000, 18_000_000, 22_000_000, 28_000_000,
+                                       35_000_000, 45_000_000, 60_000_000])
+        ]
+
+    def test_highlight_shows_only_when_chosen(self):
+        catalog = self.client.get(reverse('vehicles:catalog'))
+        self.assertNotContains(catalog, 'Entrega inmediata')
+        car = self.cars[0]
+        car.highlight = Vehicle.Highlight.ENTREGA
+        car.save()
+        self.assertContains(self.client.get(reverse('vehicles:catalog')), 'Entrega inmediata')
+        self.assertContains(self.client.get(car.get_absolute_url()), 'Entrega inmediata')
+        car.status = 'RESERVED'
+        car.save()
+        self.assertNotContains(self.client.get(car.get_absolute_url()), 'Entrega inmediata')
+
+    def test_price_ranges_come_from_stock_and_filter(self):
+        response = self.client.get(reverse('vehicles:catalog'))
+        ranges = response.context['price_ranges']
+        self.assertEqual(len(ranges), 3)
+        self.assertTrue(ranges[0]['label'].startswith('Hasta $'))
+        self.assertTrue(ranges[-1]['label'].startswith('Más de $'))
+        self.assertEqual(sum(r['count'] for r in ranges), len(self.cars))
+        filtered = self.client.get(reverse('vehicles:catalog') + ranges[0]['url'])
+        self.assertTrue(filtered.context['price_ranges'][0]['active'])
+        self.assertLess(filtered.context['total_results'], len(self.cars))
+
+    def test_few_cars_hide_price_ranges(self):
+        Vehicle.objects.filter(pk__in=[c.pk for c in self.cars[:5]]).delete()
+        self.assertEqual(self.client.get(reverse('vehicles:catalog')).context['price_ranges'], [])

@@ -12,7 +12,7 @@
     <div class="hero-track" data-hero-track>
         {% for v in hero_vehicles %}
         <a href="{{ v.get_absolute_url }}" class="hero-photo{% if forloop.first %} is-active{% endif %}" aria-roledescription="unidad" aria-label="{{ forloop.counter }} de {{ hero_vehicles|length }}: {{ v.brand.name }} {{ v.model_name }} {{ v.year }}">
-            <img src="{{ v.cover_image.best_url }}" alt="{{ v.title }}"{% if forloop.first %} fetchpriority="high"{% else %} loading="lazy"{% endif %}>
+            <img src="{{ v.cover_image.best_url }}" alt="{{ v.title }}" width="1600" height="1000"{% if forloop.first %} fetchpriority="high"{% else %} loading="lazy"{% endif %}>
             <span class="hero-copy">
                 <span class="wrap hero-copy-in">
                     <span class="hero-copy-specs tnum"><span>{{ v.year }}</span>{% for spec in v.key_specs|slice:":2" %}<span>{{ spec }}</span>{% endfor %}</span>
@@ -97,8 +97,14 @@
             {% endif %}
         </div>
         {% if home_vehicles %}
-        <div class="grid-cars stock-row" data-reveal-group>
+        <div class="grid-cars stock-row" data-stock-row data-reveal-group>
             {% for vehicle in home_vehicles %}{% include "vehicles/_vehicle_card.html" %}{% endfor %}
+            <a href="{% url 'vehicles:catalog' %}" class="stock-row-end"><strong class="tnum">Ver las {{ total_stock }} unidades</strong><span>Todo el stock, con filtros</span></a>
+        </div>
+        <div class="row-ctrl" data-stock-ctrl>
+            <span class="row-progress" aria-hidden="true"><i data-stock-bar></i></span>
+            <button type="button" class="row-btn" data-stock-prev aria-label="Ver autos anteriores"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+            <button type="button" class="row-btn" data-stock-next aria-label="Ver más autos"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
         </div>
         <div class="more-row"><a href="{% url 'vehicles:catalog' %}" class="btn btn-line tnum">Ver las {{ total_stock }} unidades</a></div>
         {% else %}
@@ -113,7 +119,7 @@
 <section class="section promos" id="tu-usado">
     <div class="wrap promo-grid" data-reveal-group>
         <a href="{% url 'core:tradein' %}" class="promo-card">
-            {% if promo_photos %}<img src="{{ promo_photos.0 }}" alt="" loading="lazy" decoding="async">{% endif %}
+            {% if promo_photos %}<img src="{{ promo_photos.0 }}" alt="" width="800" height="600" loading="lazy" decoding="async">{% endif %}
             <span class="promo-body">
                 <h2 class="promo-title">Tomamos tu usado</h2>
                 <span class="promo-text">Mandanos modelo, año y kilómetros y te pasamos la cotización por WhatsApp. Lo dejás como parte de pago o te lo compramos.</span>
@@ -122,7 +128,7 @@
         </a>
         {% if financing.enabled %}
         <a href="{% url 'vehicles:catalog' %}" class="promo-card">
-            {% if promo_photos.1 %}<img src="{{ promo_photos.1 }}" alt="" loading="lazy" decoding="async">{% endif %}
+            {% if promo_photos.1 %}<img src="{{ promo_photos.1 }}" alt="" width="800" height="600" loading="lazy" decoding="async">{% endif %}
             <span class="promo-body">
                 <h2 class="promo-title">Financiación en cuotas fijas</h2>
                 <span class="promo-text tnum">Anticipo desde el {{ financing.min_down_pct }}% y el saldo hasta en {{ financing.max_installments }} cuotas fijas en pesos. Calculá tu cuota en la ficha de cada auto.</span>
@@ -131,7 +137,7 @@
         </a>
         {% else %}
         <a href="{% url 'core:contact' %}" class="promo-card">
-            {% if promo_photos.1 %}<img src="{{ promo_photos.1 }}" alt="" loading="lazy" decoding="async">{% endif %}
+            {% if promo_photos.1 %}<img src="{{ promo_photos.1 }}" alt="" width="800" height="600" loading="lazy" decoding="async">{% endif %}
             <span class="promo-body">
                 <h2 class="promo-title">Vení a verlos</h2>
                 <span class="promo-text">{{ DEALERSHIP_STREET }}, {{ DEALERSHIP_CITY }}. Coordinamos la visita por WhatsApp.</span>

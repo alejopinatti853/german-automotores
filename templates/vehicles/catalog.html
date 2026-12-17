@@ -41,6 +41,14 @@
 </div>
 
 <section class="wrap results" aria-label="Resultados">
+    {% if price_ranges %}
+    <nav class="price-ranges" aria-label="Rango de precio">
+        <span class="price-ranges-label">Precio</span>
+        {% for r in price_ranges %}
+        <a href="{{ r.url }}" class="chip tnum{% if r.active %} is-active{% endif %}"{% if r.active %} aria-current="true"{% endif %}>{{ r.label }} <small>{{ r.count }}</small></a>
+        {% endfor %}
+    </nav>
+    {% endif %}
     {% if active_filters %}
     <div class="active-filters">
         {% for chip in active_filters %}
@@ -56,8 +64,9 @@
     <div class="showcase">
         {% for vehicle in showcase %}
         <a href="{{ vehicle.get_absolute_url }}" class="showcase-item{% if forloop.first %} is-big{% endif %}">
-            <img src="{{ vehicle.cover_image.best_url }}" alt="" {% if forloop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async">
-            {% if vehicle.condition == '0KM' %}<span class="badge showcase-badge">0 km</span>{% endif %}
+            <img src="{{ vehicle.cover_image.best_url }}" alt="" width="800" height="600" {% if forloop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async">
+            {% if vehicle.highlight %}<span class="badge badge-navy showcase-badge">{{ vehicle.get_highlight_display }}</span>
+            {% elif vehicle.condition == '0KM' %}<span class="badge showcase-badge">0 km</span>{% endif %}
             <span class="showcase-sign">
                 <span class="showcase-name">
                     <span class="car-year tnum">{{ vehicle.year }}</span>

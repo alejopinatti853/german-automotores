@@ -4,17 +4,18 @@
     <div class="car-media"{% if photos|length > 1 %} data-card-gallery{% endif %}>
         <a href="{{ vehicle.get_absolute_url }}" class="car-track" tabindex="-1" aria-hidden="true">
             {% for photo in photos %}
-                <img src="{{ photo.best_url }}" alt="" loading="lazy" decoding="async">
+                <img src="{{ photo.best_url }}" alt="" width="800" height="600" loading="lazy" decoding="async">
             {% empty %}
                 <span class="car-media-empty"><i class="bi {% if vehicle.is_moto %}bi-camera{% else %}bi-car-front{% endif %}" aria-hidden="true"></i></span>
             {% endfor %}
         </a>
-        {% if vehicle.status != 'AVAILABLE' or vehicle.condition == '0KM' or vehicle.is_new_arrival %}
+        {% if vehicle.status != 'AVAILABLE' or vehicle.condition == '0KM' or vehicle.is_new_arrival or vehicle.highlight %}
         <span class="car-badges">
             {% if vehicle.status == 'SOLD' %}<span class="badge badge-dark">Vendido</span>{% endif %}
             {% if vehicle.status == 'RESERVED' %}<span class="badge badge-dark">Reservado</span>{% endif %}
             {% if vehicle.condition == '0KM' %}<span class="badge">0 km</span>{% endif %}
-            {% if vehicle.status == 'AVAILABLE' and vehicle.is_new_arrival %}<span class="badge">Nuevo ingreso</span>{% endif %}
+            {% if vehicle.status == 'AVAILABLE' and vehicle.highlight %}<span class="badge badge-navy">{{ vehicle.get_highlight_display }}</span>
+            {% elif vehicle.status == 'AVAILABLE' and vehicle.is_new_arrival %}<span class="badge">Nuevo ingreso</span>{% endif %}
         </span>
         {% endif %}
         <button type="button" class="car-fav" data-fav data-url="{{ vehicle.get_absolute_url }}" data-title="{{ vehicle.brand.name }} {{ vehicle.model_name }}" data-year="{{ vehicle.year }}" data-price="{% if vehicle.status == 'SOLD' %}Vendido{% else %}{{ vehicle.price_symbol }} {{ vehicle.formatted_price }}{% endif %}" data-img="{% if photos %}{{ photos.0.best_url }}{% endif %}"

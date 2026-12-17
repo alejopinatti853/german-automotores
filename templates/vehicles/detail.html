@@ -30,7 +30,7 @@
         <div class="gallery-track" tabindex="0" aria-label="Fotos de {{ vehicle.title }}">
             {% for img in images %}
             <figure class="gallery-slide" style="margin:0">
-                <img src="{{ img.best_url }}" alt="{{ img.caption|default:vehicle.title }}" {% if forloop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async">
+                <img src="{{ img.best_url }}" alt="{{ img.caption|default:vehicle.title }}" width="1600" height="1000" {% if forloop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async">
             </figure>
             {% empty %}
             <div class="gallery-slide"><div class="gallery-empty"><i class="bi {% if vehicle.is_moto %}bi-camera{% else %}bi-car-front{% endif %}" aria-hidden="true"></i></div></div>
@@ -46,7 +46,7 @@
         <div class="gallery-thumbs">
             {% for img in images %}
             <button type="button" data-gallery-thumb class="{% if forloop.first %}is-active{% endif %}" aria-label="Ver foto {{ forloop.counter }}">
-                <img src="{{ img.best_url }}" alt="" loading="lazy">
+                <img src="{{ img.best_url }}" alt="" width="160" height="120" loading="lazy">
             </button>
             {% endfor %}
         </div>
@@ -64,6 +64,7 @@
 
         <div data-price-anchor>
             <span class="price tnum">{{ vehicle.price_symbol }} {{ vehicle.formatted_price }}<small>contado</small></span>
+            {% if vehicle.highlight and vehicle.status == 'AVAILABLE' %}<span class="badge badge-navy buy-tag">{{ vehicle.get_highlight_display }}</span>{% endif %}
             {% if vehicle.status != 'SOLD' %}
             {% if financing.enabled %}<p class="buy-down tnum">Anticipo desde <strong>{{ vehicle.price_symbol }} {{ vehicle.formatted_min_down_payment }}</strong> y saldo hasta {{ financing.max_installments }} cuotas fijas.</p>{% endif %}
             {% endif %}

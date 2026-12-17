@@ -59,6 +59,12 @@ class Vehicle(models.Model):
         CUATRO = '4X4', '4x4'
         INTEGRAL = 'AWD', 'Integral (AWD)'
 
+    class Highlight(models.TextChoices):
+        """Etiqueta opcional que marca Germán. Solo se muestra si él la elige: nunca se pone sola."""
+        ENTREGA = 'ENTREGA', 'Entrega inmediata'
+        BAJO = 'BAJO', 'Bajó de precio'
+        UNICO = 'UNICO', 'Único dueño'
+
     class Status(models.TextChoices):
         AVAILABLE = 'AVAILABLE', 'Disponible'
         RESERVED = 'RESERVED', 'Reservado'
@@ -97,6 +103,8 @@ class Vehicle(models.Model):
                                  default=Condition.USADO, db_index=True)
     status = models.CharField('Estado', max_length=20, choices=Status.choices, default=Status.AVAILABLE, db_index=True)
     is_featured = models.BooleanField('En portada', default=False, db_index=True)
+    highlight = models.CharField('Etiqueta', max_length=12, choices=Highlight.choices, blank=True,
+                                 help_text='Opcional. Aparece sobre la foto en el stock y en la ficha.')
     view_count = models.PositiveIntegerField('Visitas', default=0, editable=False)
 
     short_description = models.CharField('Descripción Corta', max_length=255, blank=True)

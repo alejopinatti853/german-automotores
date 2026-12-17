@@ -184,12 +184,14 @@ class VehicleAdmin(admin.ModelAdmin):
 
     fieldsets = (
         ('Datos principales', {
+            'description': 'Con estos datos y una foto la unidad ya aparece en la página. Lo de abajo lo podés completar después.',
             'fields': (
                 ('brand', 'model_name', 'version'),
                 ('body_type', 'condition'),
                 ('year', 'mileage'),
                 ('price', 'currency'),
                 ('status', 'is_featured'),
+                ('highlight',),
             ),
         }),
         ('Fotos', {
@@ -197,6 +199,7 @@ class VehicleAdmin(admin.ModelAdmin):
             'classes': ('ga-photos-fieldset',),
         }),
         ('Ficha técnica', {
+            'description': 'Se muestra en la ficha del auto. Si falta el motor o la tracción, el inicio del panel te lo avisa.',
             'fields': (
                 ('engine', 'displacement', 'fuel_type'),
                 ('transmission', 'traction'),
@@ -234,12 +237,20 @@ class VehicleAdmin(admin.ModelAdmin):
         }
         return super().changeform_view(request, object_id, form_url, context)
 
-    # --- Imagen para Instagram ------------------------------------------------
+    def response_add(self, request, obj, post_url_continue=None):
+        response = super().response_add(request, obj, post_url_continue)
+        if '_popup' not in request.POST and obj.status != 'SOLD':
+            self.message_user(request, format_html(
+                'Si querés, ya podés <a href="{}">armar la publicación para Instagram y Facebook</a>.',
+                reverse('admin:vehicles_vehicle_story', args=[obj.pk])), messages.INFO)
+        return response
+
+    # --- Publicar en redes (imagen y texto) -----------------------------------
 
     def get_urls(self):
         extra = [
-            path('<int:pk>/historia/', self.admin_site.admin_view(self.story_view), name='vehicles_vehicle_story'),
-            path('<int:pk>/historia/foto/<int:image_id>/', self.admin_site.admin_view(self.story_photo),
+            path('<int:pk>/redes/', self.admin_site.admin_view(self.story_view), name='vehicles_vehicle_story'),
+            path('<int:pk>/redes/foto/<int:image_id>/', self.admin_site.admin_view(self.story_photo),
                  name='vehicles_vehicle_story_photo'),
         ]
         return extra + super().get_urls()
@@ -251,23 +262,53 @@ class VehicleAdmin(admin.ModelAdmin):
         from django.conf import settings
         context = {
             **self.admin_site.each_context(request),
-            'title': 'Imagen para Instagram',
+            'title': 'Publicar en redes',
             'subtitle': vehicle.title,
             'opts': self.model._meta,
             'vehicle': vehicle,
-            'photos': list(vehicle.images.all()),
+            'photos': sorted(vehicle.images.all(), key=lambda i: (not i.is_cover, i.order, i.pk)),
+            'caption': self.caption_for(request, vehicle),
             'story_data': {
-                'meta': f"{vehicle.year}{' · ' + vehicle.version if vehicle.version else ''}",
+                'meta': f"{vehicle.year}{'  |  ' + vehicle.version if vehicle.version else ''}",
                 'name': f'{vehicle.brand.name} {vehicle.model_name}',
                 'price': f'{vehicle.price_symbol} {vehicle.formatted_price}',
                 'specs': vehicle.key_specs,
                 'condition': vehicle.get_condition_display(),
-                'address': settings.DEALERSHIP_STREET + ' · Río Cuarto',
+                'address': settings.DEALERSHIP_STREET + ', Río Cuarto',
                 'whatsapp': settings.DEALERSHIP_WHATSAPP,
-                'filename': f'historia-{vehicle.slug}.png',
+                'slug': vehicle.slug,
             },
         }
         return TemplateResponse(request, 'admin/vehicles/vehicle/story.html', context)
+
+    @staticmethod
+    def caption_for(request, vehicle):
+        """Texto listo para pegar abajo de la foto en Instagram o Facebook."""
+        from django.conf import settings
+        from .models import FinancingTerms
+        lines = [f'{vehicle.title} {vehicle.year}'.strip()]
+        if vehicle.version and vehicle.version not in vehicle.title:
+            lines[0] += f' {vehicle.version}'
+        lines.append(' | '.join(vehicle.key_specs))
+        lines.append('')
+        lines.append(f'Precio contado: {vehicle.price_symbol} {vehicle.formatted_price}')
+        terms = FinancingTerms.load()
+        if terms.enabled:
+            lines.append(f'Anticipo desde {vehicle.price_symbol} {vehicle.formatted_min_down_payment} y el resto en cuotas fijas.')
+        if vehicle.highlight:
+            lines.append(f'{vehicle.get_highlight_display()}.')
+        lines.append('Tomamos tu usado.')
+        lines.append('')
+        import re
+        wa = re.sub(r'^(\d{2})(\d)(\d{3})(\d{3})(\d+)$', r'\1 \2 \3 \4-\5', settings.DEALERSHIP_WHATSAPP)
+        lines.append(f'Consultas por WhatsApp: +{wa}')
+        lines.append(f'Fotos y ficha completa: {request.build_absolute_uri(vehicle.get_absolute_url())}')
+        lines.append(f'{settings.DEALERSHIP_STREET}, Río Cuarto')
+        lines.append('')
+        tags = ['#GermanAutomotores', '#RioCuarto', '#' + ''.join(vehicle.brand.name.split()),
+                '#' + ''.join(vehicle.model_name.split()), '#0km' if vehicle.condition == Vehicle.Condition.CERO_KM else '#AutosUsados']
+        lines.append(' '.join(tags))
+        return '\n'.join(lines)
 
     def story_photo(self, request, pk, image_id):
         """Entrega la foto desde este mismo sitio, para poder dibujarla y descargarla en el navegador."""
@@ -356,7 +397,10 @@ class VehicleAdmin(admin.ModelAdmin):
     def site_link(self, obj):
         if obj.status == 'SOLD':
             return ''
-        return format_html('<a href="{}" target="_blank" rel="noopener" class="ga-muted-link">Ver ↗</a>', obj.get_absolute_url())
+        return format_html(
+            '<span class="ga-row-links"><a href="{}" class="ga-btn ga-btn-small">Publicar en redes</a>'
+            '<a href="{}" target="_blank" rel="noopener" class="ga-muted-link">Ver en la página ↗</a></span>',
+            reverse('admin:vehicles_vehicle_story', args=[obj.pk]), obj.get_absolute_url())
     site_link.short_description = ''
 
 

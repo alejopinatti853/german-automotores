@@ -671,3 +671,26 @@ body.login .submit-row input { width: 100%; background: var(--ga-accent); }
     .related-widget-wrapper-link { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; }
     .ga-back a { display: inline-block; padding: 8px 0; }
 }
+
+/* Lista de autos: accesos de cada fila */
+.ga-row-links { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; justify-content: flex-end; }
+.ga-row-links .ga-btn { white-space: nowrap; }
+
+/* Publicar en redes: pasos numerados, formato, texto para copiar */
+.ga-step { display: flex; flex-direction: column; gap: .6rem; padding-bottom: 1.1rem; border-bottom: 1px solid var(--ga-line); }
+.ga-step:last-child { border-bottom: 0; }
+.ga-step .ga-story-label { display: flex; align-items: center; gap: .55rem; margin: 0; font-size: .9375rem; color: var(--ga-ink); font-family: inherit; font-weight: 600; }
+.ga-step .ga-story-label .tnum { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 4px; background: var(--ga-navy); color: #FFF; font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.ga-seg { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.ga-seg button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 56px; padding: .6rem .85rem; border: 1px solid var(--ga-line-strong); border-radius: var(--ga-r); background: #FFF; color: var(--ga-ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.ga-seg button small { font-weight: 400; font-size: .75rem; color: var(--ga-muted); }
+.ga-seg button.is-active { border-color: var(--ga-navy); box-shadow: inset 0 0 0 1px var(--ga-navy); }
+.ga-story-actions { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.ga-story-actions .ga-btn { min-height: 44px; }
+.ga-btn[hidden] { display: none !important; }
+.ga-caption { min-height: 17rem; width: 100%; box-sizing: border-box; padding: .75rem; border: 1px solid var(--ga-line-strong); border-radius: var(--ga-r); font: inherit; font-size: .875rem; line-height: 1.45; resize: vertical; }
+.ga-copied { color: var(--ga-wa); font-weight: 600; font-size: .875rem; }
+@media (max-width: 767px) {
+    .ga-story-actions .ga-btn { flex: 1; }
+    .ga-row-links { justify-content: flex-start; }
+}

@@ -1,6 +1,7 @@
 {% extends "admin/base_site.html" %}
 {% load admin_urls %}
-{# Imagen 1080×1920 para historias de Instagram / estados de WhatsApp. Se dibuja en el navegador y se descarga. #}
+{# Publicar en redes: imagen para historia (1080×1920) o publicación (1080×1350) y el texto listo para copiar. #}
+{# Todo se arma en el navegador. La publicación la hace Germán desde su celular: acá no se publica nada. #}
 
 {% block breadcrumbs %}
 <div class="ga-back"><a href="{% url 'admin:vehicles_vehicle_change' vehicle.pk %}">← Volver a la unidad</a></div>
@@ -8,32 +9,55 @@
 
 {% block content %}
 <div class="ga-story">
-    <div class="ga-story-preview">
-        <canvas id="storyCanvas" width="1080" height="1920" aria-label="Vista previa de la imagen"></canvas>
+    <div class="ga-story-preview" data-format="post">
+        <canvas id="storyCanvas" width="1080" height="1350" aria-label="Vista previa de la imagen"></canvas>
     </div>
 
     <div class="ga-story-side">
-        <p class="ga-muted">Lista para historias de Instagram y estados de WhatsApp. Elegí la foto y descargala.</p>
-
-        {% if photos %}
-        <h2 class="ga-story-label">Foto</h2>
-        <div class="ga-story-photos" role="radiogroup" aria-label="Foto">
-            {% for img in photos %}
-            <button type="button" class="ga-story-photo{% if forloop.first %} is-active{% endif %}" role="radio"
-                    aria-checked="{% if forloop.first %}true{% else %}false{% endif %}"
-                    data-src="{% url 'admin:vehicles_vehicle_story_photo' vehicle.pk img.pk %}">
-                <img src="{{ img.best_url }}" alt="Foto {{ forloop.counter }}" loading="lazy">
-            </button>
-            {% endfor %}
+        <div class="ga-step">
+            <h2 class="ga-story-label"><span class="tnum">1</span> ¿Dónde la vas a subir?</h2>
+            <div class="ga-seg" role="radiogroup" aria-label="Formato">
+                <button type="button" class="is-active" role="radio" aria-checked="true" data-format="post">Publicación<small>Instagram y Facebook</small></button>
+                <button type="button" role="radio" aria-checked="false" data-format="story">Historia<small>y estados de WhatsApp</small></button>
+            </div>
         </div>
-        {% else %}
-        <p class="ga-story-warn">Esta unidad no tiene fotos. Cargá al menos una para armar la imagen.</p>
-        {% endif %}
 
-        <label class="ga-story-check"><input type="checkbox" id="storyPrice" checked> Mostrar el precio</label>
+        <div class="ga-step">
+            <h2 class="ga-story-label"><span class="tnum">2</span> Elegí la foto</h2>
+            {% if photos %}
+            <div class="ga-story-photos" role="radiogroup" aria-label="Foto">
+                {% for img in photos %}
+                <button type="button" class="ga-story-photo{% if forloop.first %} is-active{% endif %}" role="radio"
+                        aria-checked="{% if forloop.first %}true{% else %}false{% endif %}"
+                        data-src="{% url 'admin:vehicles_vehicle_story_photo' vehicle.pk img.pk %}">
+                    <img src="{{ img.best_url }}" alt="Foto {{ forloop.counter }}" loading="lazy">
+                </button>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="ga-story-warn">Esta unidad no tiene fotos. Cargá al menos una para armar la imagen.</p>
+            {% endif %}
+            <label class="ga-story-check"><input type="checkbox" id="storyPrice" checked> Mostrar el precio en la imagen</label>
+        </div>
 
-        <button type="button" class="ga-btn ga-btn-primary" id="storyDownload" {% if not photos %}disabled{% endif %}>Descargar imagen</button>
-        <p class="ga-muted ga-story-tip">En el celular: abrí la imagen descargada y compartila desde la galería.</p>
+        <div class="ga-step">
+            <h2 class="ga-story-label"><span class="tnum">3</span> Guardá la imagen</h2>
+            <div class="ga-story-actions">
+                <button type="button" class="ga-btn ga-btn-primary" id="storyShare" hidden {% if not photos %}disabled{% endif %}>Compartir imagen</button>
+                <button type="button" class="ga-btn ga-btn-primary" id="storyDownload" {% if not photos %}disabled{% endif %}>Descargar imagen</button>
+            </div>
+            <p class="ga-muted ga-story-tip">Queda en la galería del celular. Después la subís desde Instagram o Facebook como siempre.</p>
+        </div>
+
+        <div class="ga-step">
+            <h2 class="ga-story-label"><span class="tnum">4</span> Copiá el texto de la publicación</h2>
+            <textarea id="storyCaption" class="ga-caption" rows="10" aria-label="Texto para la publicación">{{ caption }}</textarea>
+            <div class="ga-story-actions">
+                <button type="button" class="ga-btn" id="storyCopy">Copiar texto</button>
+                <span class="ga-copied" id="storyCopied" role="status" aria-live="polite"></span>
+            </div>
+            <p class="ga-muted ga-story-tip">Lo podés cambiar acá antes de copiarlo. Al publicar, lo pegás abajo de la foto.</p>
+        </div>
     </div>
 </div>
 
@@ -43,12 +67,19 @@
     const data = JSON.parse(document.getElementById('storyData').textContent);
     const canvas = document.getElementById('storyCanvas');
     const ctx = canvas.getContext('2d');
-    const W = canvas.width, H = canvas.height;
     const RED = '#C1121F', NAVY = '#1B2A4E', INK = '#111827';
     const priceBox = document.getElementById('storyPrice');
+    const preview = document.querySelector('.ga-story-preview');
     let photo = null;
+    let format = 'post';
 
-    const font = (weight, size, family) => `${weight} ${size}px ${family === 'display' ? '"Space Grotesk"' : '"DM Sans"'}, sans-serif`;
+    // Medidas de cada formato: historia vertical completa o publicación 4:5
+    const LAYOUTS = {
+        story: { H: 1920, logo: [132, 192, 40, 58], photo: [260, 1000], gap: [96, 92, 112, 92], name: 88, price: 96, specs: 36, foot: 170, address: true },
+        post:  { H: 1350, logo: [96, 146, 32, 48], photo: [190, 700], gap: [70, 80, 88, 70], name: 78, price: 82, specs: 32, foot: 112, address: false },
+    };
+
+    const font = (weight, size, family) => `${weight} ${size}px ${family === 'display' ? '"Barlow Condensed"' : '"DM Sans"'}, sans-serif`;
 
     // La foto llena el espacio sin deformarse (recorte centrado)
     function cover(img, x, y, w, h) {
@@ -60,85 +91,101 @@
     // Achica la letra hasta que el texto entre en el ancho
     function fit(text, weight, size, family, maxW) {
         let s = size;
-        do { ctx.font = font(weight, s, family); s -= 4; } while (ctx.measureText(text).width > maxW && s > 40);
+        do { ctx.font = font(weight, s, family); s -= 4; } while (ctx.measureText(text).width > maxW && s > 36);
     }
 
     function draw() {
+        const L = LAYOUTS[format];
+        const W = canvas.width, H = canvas.height;
         ctx.fillStyle = '#FFFFFF';
         ctx.fillRect(0, 0, W, H);
 
         // Logo
         ctx.textBaseline = 'alphabetic';
         ctx.fillStyle = RED;
-        ctx.font = font(700, 40, 'display');
+        ctx.font = font(700, L.logo[2], 'display');
         ctx.letterSpacing = '6px';
-        ctx.fillText('GERMAN', 80, 132);
+        ctx.fillText('GERMAN', 80, L.logo[0]);
         ctx.fillStyle = NAVY;
-        ctx.font = font(700, 58, 'display');
+        ctx.font = font(700, L.logo[3], 'display');
         ctx.letterSpacing = '2px';
-        ctx.fillText('AUTOMOTORES', 80, 192);
+        ctx.fillText('AUTOMOTORES', 80, L.logo[1]);
         ctx.letterSpacing = '0px';
 
         // Foto
-        const py = 260, ph = 1080;
+        const [py, ph] = L.photo;
         if (photo) cover(photo, 0, py, W, ph);
         else { ctx.fillStyle = '#F4F4F5'; ctx.fillRect(0, py, W, ph); }
 
         // Etiqueta de condición sobre la foto
         if (data.condition) {
-            ctx.font = font(600, 34, 'text');
+            ctx.font = font(600, 32, 'text');
             const tw = ctx.measureText(data.condition.toUpperCase()).width;
             ctx.fillStyle = INK;
-            ctx.fillRect(80, py + 40, tw + 48, 68);
+            ctx.fillRect(80, py + 40, tw + 48, 64);
             ctx.fillStyle = '#FFFFFF';
-            ctx.fillText(data.condition.toUpperCase(), 104, py + 87);
+            ctx.fillText(data.condition.toUpperCase(), 104, py + 84);
         }
 
         // Textos
-        let y = py + ph + 96;
+        let y = py + ph + L.gap[0];
         ctx.fillStyle = '#71717A';
-        ctx.font = font(500, 38, 'text');
+        ctx.font = font(500, Math.round(L.specs * 1.05), 'text');
         ctx.fillText(data.meta, 80, y);
 
-        y += 92;
+        y += L.gap[1];
         ctx.fillStyle = INK;
-        fit(data.name, 700, 88, 'display', W - 160);
-        ctx.fillText(data.name, 80, y);
+        fit(data.name.toUpperCase(), 700, L.name, 'display', W - 160);
+        ctx.fillText(data.name.toUpperCase(), 80, y);
 
         if (priceBox.checked) {
-            y += 112;
+            y += L.gap[2];
             ctx.fillStyle = RED;
-            fit(data.price, 700, 96, 'display', W - 160);
+            fit(data.price, 700, L.price, 'display', W - 160);
             ctx.fillText(data.price, 80, y);
         }
 
         // Datos clave separados por líneas finas
-        y += 92;
-        ctx.font = font(500, 36, 'text');
+        y += L.gap[3];
+        ctx.font = font(500, L.specs, 'text');
         let x = 80;
         data.specs.forEach((s, i) => {
             if (i) {
                 ctx.fillStyle = '#D4D4D8';
-                ctx.fillRect(x, y - 32, 2, 42);
-                x += 32;
+                ctx.fillRect(x, y - L.specs * 0.9, 2, L.specs * 1.15);
+                x += 30;
             }
             ctx.fillStyle = INK;
             ctx.fillText(s, x, y);
-            x += ctx.measureText(s).width + 32;
+            x += ctx.measureText(s).width + 30;
         });
 
-        // Pie: WhatsApp y dirección
+        // Pie: WhatsApp (y dirección en la historia)
         ctx.fillStyle = NAVY;
-        ctx.fillRect(0, H - 170, W, 170);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.font = font(700, 44, 'display');
-        const wa = '+' + data.whatsapp.replace(/^(\d{2})(\d)(\d{3})(\d{3})(\d+)$/, '$1 $2 $3 $4-$5');
-        ctx.fillText('WhatsApp ' + wa, 80, H - 98);
-        ctx.fillStyle = '#C7CCDA';
-        ctx.font = font(400, 32, 'text');
-        ctx.fillText(data.address, 80, H - 50);
+        ctx.fillRect(0, H - L.foot, W, L.foot);
         ctx.fillStyle = RED;
-        ctx.fillRect(0, H - 178, W, 8);
+        ctx.fillRect(0, H - L.foot - 8, W, 8);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = font(700, L.address ? 48 : 46, 'display');
+        const wa = '+' + data.whatsapp.replace(/^(\d{2})(\d)(\d{3})(\d{3})(\d+)$/, '$1 $2 $3 $4-$5');
+        ctx.fillText('WHATSAPP ' + wa, 80, L.address ? H - 96 : H - 42);
+        if (L.address) {
+            ctx.fillStyle = '#C7CCDA';
+            ctx.font = font(400, 32, 'text');
+            ctx.fillText(data.address, 80, H - 48);
+        }
+    }
+
+    function setFormat(f) {
+        format = f;
+        canvas.height = LAYOUTS[f].H;
+        preview.dataset.format = f;
+        document.querySelectorAll('.ga-seg button').forEach((b) => {
+            const on = b.dataset.format === f;
+            b.classList.toggle('is-active', on);
+            b.setAttribute('aria-checked', on ? 'true' : 'false');
+        });
+        draw();
     }
 
     function load(src) {
@@ -148,6 +195,7 @@
         img.src = src;
     }
 
+    document.querySelectorAll('.ga-seg button').forEach((b) => b.addEventListener('click', () => setFormat(b.dataset.format)));
     document.querySelectorAll('.ga-story-photo').forEach((btn) => {
         btn.addEventListener('click', () => {
             document.querySelectorAll('.ga-story-photo').forEach((b) => {
@@ -159,16 +207,46 @@
     });
     priceBox.addEventListener('change', draw);
 
-    document.getElementById('storyDownload').addEventListener('click', () => {
-        canvas.toBlob((blob) => {
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
-            a.download = data.filename;
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-        }, 'image/png');
+    const filename = () => `${format === 'story' ? 'historia' : 'publicacion'}-${data.slug}.png`;
+    const toBlob = () => new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+
+    document.getElementById('storyDownload').addEventListener('click', async () => {
+        const blob = await toBlob();
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = filename();
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    });
+
+    // En el celular: "Compartir" abre el menú del teléfono (Instagram, Facebook, WhatsApp, Galería...)
+    const share = document.getElementById('storyShare');
+    const probe = typeof File === 'function' ? new File([''], 'x.png', { type: 'image/png' }) : null;
+    if (probe && navigator.canShare && navigator.canShare({ files: [probe] })) {
+        share.hidden = false;
+        document.getElementById('storyDownload').classList.remove('ga-btn-primary');
+        share.addEventListener('click', async () => {
+            const blob = await toBlob();
+            try {
+                await navigator.share({ files: [new File([blob], filename(), { type: 'image/png' })] });
+            } catch (e) { /* cerró el menú sin elegir: no pasa nada */ }
+        });
+    }
+
+    // Copiar el texto
+    const caption = document.getElementById('storyCaption');
+    const copied = document.getElementById('storyCopied');
+    document.getElementById('storyCopy').addEventListener('click', async () => {
+        try {
+            await navigator.clipboard.writeText(caption.value);
+        } catch (e) {
+            caption.select();
+            document.execCommand('copy');
+        }
+        copied.textContent = 'Copiado. Ya lo podés pegar.';
+        setTimeout(() => { copied.textContent = ''; }, 4000);
     });
 
     // Esperar las fuentes del panel antes de dibujar

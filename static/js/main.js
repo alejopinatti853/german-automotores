@@ -60,8 +60,8 @@
         });
     });
 
-    /* Fotos: aparecen suave cuando terminan de cargar */
-    document.querySelectorAll('.car-media img').forEach((img) => {
+    /* Fotos: aparecen suave cuando terminan de cargar (el recuadro gris ya ocupa su lugar, nada salta) */
+    document.querySelectorAll('.car-media img, .showcase-item img, .gallery-track img, .promo-card img, .photo img').forEach((img) => {
         if (img.complete) return;
         img.classList.add('is-loading');
         const done = () => img.classList.remove('is-loading');
@@ -118,6 +118,30 @@
         next.addEventListener('click', () => goTo(index + 1));
         paint();
     });
+
+    /* Fila de stock de la portada (celular): barra de avance y flechas, para que se note que se desliza */
+    {
+        const row = document.querySelector('[data-stock-row]');
+        const ctrl = document.querySelector('[data-stock-ctrl]');
+        if (row && ctrl) {
+            const bar = ctrl.querySelector('[data-stock-bar]');
+            const prev = ctrl.querySelector('[data-stock-prev]');
+            const next = ctrl.querySelector('[data-stock-next]');
+            const step = () => (row.firstElementChild ? row.firstElementChild.getBoundingClientRect().width + 12 : row.clientWidth);
+            const paint = () => {
+                const max = row.scrollWidth - row.clientWidth;
+                if (max <= 0) return;
+                bar.style.width = Math.min(100, ((row.scrollLeft + row.clientWidth) / row.scrollWidth) * 100) + '%';
+                prev.disabled = row.scrollLeft < 4;
+                next.disabled = row.scrollLeft > max - 4;
+            };
+            prev.addEventListener('click', () => row.scrollBy({ left: -step(), behavior: reduceMotion ? 'auto' : 'smooth' }));
+            next.addEventListener('click', () => row.scrollBy({ left: step(), behavior: reduceMotion ? 'auto' : 'smooth' }));
+            row.addEventListener('scroll', () => requestAnimationFrame(paint), { passive: true });
+            window.addEventListener('resize', paint);
+            paint();
+        }
+    }
 
     const gallery = document.querySelector('[data-gallery]');
     if (gallery) {
@@ -219,7 +243,7 @@
             index = next;
             sync();
             const done = () => { prev.classList.remove('is-leaving'); cur.classList.remove('is-entering', 'from-prev'); };
-            if (reduce) done(); else setTimeout(done, 1000);
+            if (reduce) done(); else setTimeout(done, 700);  // dura lo que la cortina (0,5 s) y el texto (0,65 s)
         };
 
         // El avance automático lo marca la animación de la línea (así se pausa junto con ella)
@@ -245,14 +269,13 @@
         root.querySelector('[data-hero-next]').addEventListener('click', () => go(index + 1, 1));
 
         let touched = false;
-        let hovered = false;
         let focused = false;
         function setPaused() {
-            root.classList.toggle('is-paused', stopped || touched || hovered || focused || document.hidden);
+            root.classList.toggle('is-paused', stopped || touched || focused || document.hidden);
         }
-        root.addEventListener('mouseenter', () => { hovered = true; setPaused(); });
-        root.addEventListener('mouseleave', () => { hovered = false; setPaused(); });
-        root.addEventListener('focusin', () => { focused = true; setPaused(); });
+        // Sin pausa al pasar el mouse: en la compu la portada ocupa casi toda la pantalla y parecía trabada.
+        // Para frenarla está el botón de pausa.
+        root.addEventListener('focusin', (e) => { focused = e.target.matches(':focus-visible'); setPaused(); });  // solo con teclado; tocar una flecha no la deja frenada
         root.addEventListener('focusout', (e) => { if (!root.contains(e.relatedTarget)) { focused = false; setPaused(); } });
         document.addEventListener('visibilitychange', setPaused);
 

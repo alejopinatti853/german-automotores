@@ -87,8 +87,9 @@ class VehicleListView(FilterView):
         context['page_title'] = self._page_title()
         context['in_motos'] = context['page_title'] == 'Motos en stock'
         context['condition_tabs'] = self._condition_tabs()
+        context['price_ranges'] = self._price_ranges()
         context['advanced_filter_count'] = sum(
-            1 for key in ['search', 'brand', 'min_year', 'max_year', 'fuel_type', 'transmission', 'max_price']
+            1 for key in ['search', 'brand', 'min_year', 'max_year', 'fuel_type', 'transmission', 'min_price', 'max_price']
             if self.request.GET.get(key, '').strip()
         )
         return context
@@ -154,6 +155,43 @@ class VehicleListView(FilterView):
         return [{'label': label, 'url': self._url_with('condition', value), 'active': current == value}
                 for value, label in options]
 
+    NICE_MILLIONS = (3, 5, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 75, 100, 150, 200)
+
+    def _price_ranges(self):
+        """Rangos de precio con un toque: parten el stock disponible en tercios y redondean a millones "lindos".
+        Salen del stock real, así se acomodan solos cuando cambian los precios."""
+        prices = sorted(float(p) for p in with_price_ars(Vehicle.objects.filter(status='AVAILABLE').order_by())
+                        .values_list('price_ars', flat=True))
+        if len(prices) < 6:
+            return []
+        def nice(value):
+            return next((m for m in self.NICE_MILLIONS if m * 1_000_000 >= value), None)
+        cuts = []
+        for q in (len(prices) // 3, 2 * len(prices) // 3):
+            m = nice(prices[q])
+            if m and m not in cuts:
+                cuts.append(m)
+        if not cuts:
+            return []
+        cur_min = self.request.GET.get('min_price', '')
+        cur_max = self.request.GET.get('max_price', '')
+        bounds = [(None, cuts[0])] + list(zip(cuts, cuts[1:])) + [(cuts[-1], None)]
+        out = []
+        for low, high in bounds:
+            lo = str(low * 1_000_000) if low else ''
+            hi = str(high * 1_000_000) if high else ''
+            if low and high:
+                label = f'$ {low} a {high} M'
+            elif high:
+                label = f'Hasta $ {high} M'
+            else:
+                label = f'Más de $ {low} M'
+            count = sum(1 for p in prices if (not low or p >= low * 1_000_000) and (not high or p <= high * 1_000_000))
+            active = cur_min == lo and cur_max == hi
+            url = self._url_with('min_price', None if active else lo, max_price=None if active else hi)
+            out.append({'label': label, 'count': count, 'url': url, 'active': active})
+        return out
+
     def _active_filters(self):
         """Chips de filtros activos, cada uno con la URL que lo quita."""
         params = self.request.GET
@@ -166,7 +204,7 @@ class VehicleListView(FilterView):
         }
         chips = []
         for key in ['search', 'brand', 'condition', 'kind', 'body_type', 'min_year', 'max_year',
-                    'fuel_type', 'transmission', 'max_price']:
+                    'fuel_type', 'transmission', 'min_price', 'max_price']:
             value = params.get(key, '').strip()
             if not value:
                 continue
@@ -185,9 +223,9 @@ class VehicleListView(FilterView):
                 label = f'Desde {value}'
             elif key == 'max_year':
                 label = f'Hasta {value}'
-            else:  # max_price
+            else:  # min_price / max_price
                 try:
-                    label = 'Hasta $ ' + f'{int(float(value)):,}'.replace(',', '.')
+                    label = ('Desde $ ' if key == 'min_price' else 'Hasta $ ') + f'{int(float(value)):,}'.replace(',', '.')
                 except ValueError:
                     continue
             rest = params.copy()

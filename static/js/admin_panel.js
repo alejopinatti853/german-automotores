@@ -1,6 +1,6 @@
 /**
  * Panel: detalles de uso en todas las pantallas.
- * - Lista de autos: si cambiás un estado o la portada, avisa que falta guardar y deja el botón a mano.
+ * - Lista de autos: si cambiás un estado o la portada, se guarda solo (sin buscar el botón Guardar).
  * - Formulario de autos: las fotos cargadas se muestran dentro de la sección "Fotos".
  * - Ficha de una consulta: al tocar "Responder" se tilda "contactado" (así guardar no la vuelve atrás).
  */
@@ -14,7 +14,15 @@
             note.textContent = 'Tenés cambios sin guardar';
             saveBtn.insertAdjacentElement('beforebegin', note);
             listForm.addEventListener('change', (e) => {
-                if (e.target.closest('#result_list')) document.body.classList.add('ga-dirty');
+                if (!e.target.closest('#result_list')) return;
+                document.body.classList.add('ga-dirty');
+                // Un toque y listo: se guarda enseguida
+                note.textContent = 'Guardando…';
+                saveBtn.disabled = false;
+                if (listForm.requestSubmit) listForm.requestSubmit(saveBtn); else saveBtn.click();
+                listForm.querySelectorAll('#result_list select, #result_list input').forEach((el) => {
+                    if (el !== e.target) el.style.pointerEvents = 'none';
+                });
             });
         }
 
