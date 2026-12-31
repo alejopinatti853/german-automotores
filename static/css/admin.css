@@ -694,3 +694,19 @@ body.login .submit-row input { width: 100%; background: var(--ga-accent); }
     .ga-story-actions .ga-btn { flex: 1; }
     .ga-row-links { justify-content: flex-start; }
 }
+
+/* Publicar en Marketplace: datos para copiar uno por uno */
+.ga-market { display: flex; flex-direction: column; gap: 1rem; max-width: 640px; }
+.ga-market .ga-btn { font-family: inherit; }
+.ga-market-photo { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 5px; }
+.ga-market-fields { margin: 0; border: 1px solid var(--ga-line); border-radius: var(--ga-r); background: #FFF; }
+.ga-market-fields > div { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) auto; align-items: center; gap: .75rem; min-height: 48px; padding: .25rem .85rem; border-bottom: 1px solid var(--ga-line); }
+.ga-market-fields > div:last-child { border-bottom: 0; }
+.ga-market-fields dt { margin: 0; font-weight: 400; font-size: .8125rem; color: var(--ga-muted); }
+.ga-market-fields dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.ga-market-fields small { display: block; font-size: .75rem; }
+.ga-market-fields .ga-btn { min-width: 84px; justify-content: center; }
+@media (max-width: 767px) {
+    .ga-market-fields > div { grid-template-columns: 6.5rem minmax(0, 1fr) auto; }
+    .ga-market-fields .ga-btn { height: 40px; }
+}

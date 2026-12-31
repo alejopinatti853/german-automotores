@@ -1,0 +1,165 @@
+{% extends "admin/base_site.html" %}
+{# Ayuda para Facebook Marketplace: fotos, datos y descripción listos para pasar al formulario. #}
+{# Acá no se publica nada: la publicación la hace Germán desde su cuenta de Facebook. #}
+
+{% block breadcrumbs %}
+<div class="ga-back"><a href="{% url 'admin:vehicles_vehicle_change' vehicle.pk %}">← Volver a la unidad</a></div>
+{% endblock %}
+
+{% block content %}
+{% include "admin/vehicles/vehicle/_publish_tabs.html" with active="marketplace" %}
+<div class="ga-market">
+    {% if vehicle.status == 'SOLD' %}
+    <p class="ga-story-warn">Esta unidad figura como vendida. No la publiques, y si ya está en Marketplace, marcala como vendida ahí también.</p>
+    {% elif vehicle.status == 'RESERVED' %}
+    <p class="ga-story-warn">Esta unidad figura como reservada. Revisá si conviene publicarla.</p>
+    {% endif %}
+
+    <div class="ga-step">
+        <h2 class="ga-story-label"><span class="tnum">1</span> Guardá las fotos</h2>
+        {% if photos %}
+        <div class="ga-story-photos">
+            {% for img in photos %}
+            <img class="ga-market-photo" src="{{ img.best_url }}" alt="Foto {{ forloop.counter }}" loading="lazy"
+                 data-src="{% url 'admin:vehicles_vehicle_story_photo' vehicle.pk img.pk %}">
+            {% endfor %}
+        </div>
+        <div class="ga-story-actions">
+            <button type="button" class="ga-btn ga-btn-primary" id="marketPhotos" data-name="{{ vehicle.slug }}">Preparar las fotos</button>
+            <span class="ga-copied" id="marketPhotosMsg" role="status" aria-live="polite"></span>
+        </div>
+        {% else %}
+        <p class="ga-story-warn">Esta unidad no tiene fotos propias. Cargá al menos una antes de publicar.</p>
+        {% endif %}
+        {% if extra_photos %}<p class="ga-muted ga-story-tip">Van las primeras {{ max_photos }}, que es lo máximo que acepta Marketplace.</p>{% endif %}
+        {% if third_party_photos %}<p class="ga-muted ga-story-tip">Dejamos afuera {{ third_party_photos }} foto{{ third_party_photos|pluralize }} ilustrativa{{ third_party_photos|pluralize }}, porque no muestra{{ third_party_photos|pluralize:",n" }} esta unidad.</p>{% endif %}
+    </div>
+
+    <div class="ga-step">
+        <h2 class="ga-story-label"><span class="tnum">2</span> Abrí Marketplace</h2>
+        <div class="ga-story-actions">
+            <a class="ga-btn" href="{{ marketplace_url }}" target="_blank" rel="noopener">Abrir el formulario ↗</a>
+        </div>
+        <p class="ga-muted ga-story-tip">Entrá con un perfil personal, no con la página de la agencia. Si no se abre el formulario, en Facebook andá a Marketplace, Vender, Vehículos.</p>
+    </div>
+
+    <div class="ga-step">
+        <h2 class="ga-story-label"><span class="tnum">3</span> Completá los datos</h2>
+        <dl class="ga-market-fields">
+            {% for f in fields %}
+            <div>
+                <dt>{{ f.label }}</dt>
+                <dd>{% if f.missing %}<span class="ga-story-warn">Falta en la ficha</span>{% else %}{{ f.value }}{% endif %}
+                    {% if f.note %}<small class="ga-story-warn">{{ f.note }}</small>{% endif %}</dd>
+                {% if f.to_copy %}<button type="button" class="ga-btn ga-btn-small" data-copy="{{ f.to_copy }}" aria-label="Copiar {{ f.label|lower }}">Copiar</button>{% endif %}
+            </div>
+            {% endfor %}
+        </dl>
+        <p class="ga-muted ga-story-tip">Los que no tienen botón se eligen de una lista. Si no está la misma opción, elegí la más parecida. El estado del vehículo lo elegís vos.</p>
+    </div>
+
+    <div class="ga-step">
+        <h2 class="ga-story-label"><span class="tnum">4</span> Pegá la descripción</h2>
+        <textarea id="marketText" class="ga-caption" rows="14" aria-label="Descripción para Marketplace">{{ description }}</textarea>
+        <div class="ga-story-actions">
+            <button type="button" class="ga-btn" data-copy-from="marketText">Copiar descripción</button>
+        </div>
+        <p class="ga-muted ga-story-tip">La podés cambiar acá antes de copiarla. Revisá todo en Facebook y publicá desde ahí. Cuando la unidad se venda, marcala como vendida también en Marketplace.</p>
+    </div>
+</div>
+
+<script>
+(() => {
+    // Copiar: el botón avisa y vuelve a su texto
+    async function copy(text) {
+        try {
+            await navigator.clipboard.writeText(text);
+            return true;
+        } catch (e) {
+            const t = document.createElement('textarea');
+            t.value = text;
+            document.body.appendChild(t);
+            t.select();
+            const ok = document.execCommand('copy');
+            t.remove();
+            return ok;
+        }
+    }
+    document.querySelectorAll('[data-copy], [data-copy-from]').forEach((btn) => {
+        const label = btn.textContent;
+        let timer;
+        btn.addEventListener('click', async () => {
+            const from = btn.dataset.copyFrom;
+            const ok = await copy(from ? document.getElementById(from).value : btn.dataset.copy);
+            btn.textContent = ok ? 'Copiado' : 'No se pudo';
+            clearTimeout(timer);
+            timer = setTimeout(() => { btn.textContent = label; }, 2500);
+        });
+    });
+
+    // Fotos en dos toques: primero se bajan y después se guardan.
+    // El celular solo abre el menú de compartir si responde directo a un toque.
+    const btn = document.getElementById('marketPhotos');
+    if (!btn) return;
+    const msg = document.getElementById('marketPhotosMsg');
+    let files = null;
+    let canShare = false;
+
+    async function prepare() {
+        btn.disabled = true;
+        const imgs = [...document.querySelectorAll('.ga-market-photo')];
+        const out = [];
+        for (const [i, img] of imgs.entries()) {
+            msg.textContent = `Preparando ${i + 1} de ${imgs.length}…`;
+            try {
+                const res = await fetch(img.dataset.src);
+                if (!res.ok || res.redirected) continue;
+                const blob = await res.blob();
+                const ext = (blob.type.split('/')[1] || 'jpeg').replace('jpeg', 'jpg');
+                out.push(new File([blob], `${btn.dataset.name}-${String(i + 1).padStart(2, '0')}.${ext}`, { type: blob.type }));
+            } catch (e) { /* sigue con las demás */ }
+        }
+        btn.disabled = false;
+        const failed = imgs.length - out.length;
+        if (!out.length) {
+            msg.textContent = 'No se pudieron bajar las fotos. Probá de nuevo.';
+            return;
+        }
+        files = out;
+        canShare = matchMedia('(pointer: coarse)').matches && !!(navigator.canShare && navigator.canShare({ files }));
+        btn.textContent = canShare ? 'Guardar en el celular' : 'Descargar las fotos';
+        msg.textContent = failed ? `Listas ${out.length} de ${imgs.length}. El resto no se pudo bajar.` : 'Listas.';
+    }
+
+    async function save() {
+        if (canShare) {
+            try {
+                await navigator.share({ files });
+            } catch (e) {
+                if (e.name !== 'AbortError') {  // el menú falló: la próxima vez se descargan
+                    canShare = false;
+                    btn.textContent = 'Descargar las fotos';
+                    msg.textContent = 'No se abrió el menú. Tocá de nuevo para descargarlas.';
+                }
+            }
+            return;
+        }
+        btn.disabled = true;
+        for (const file of files) {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(file);
+            a.download = file.name;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+            await new Promise((r) => setTimeout(r, 300));
+        }
+        btn.disabled = false;
+        msg.textContent = 'Descargadas. Si el navegador pregunta, permití varias descargas.';
+    }
+
+    btn.addEventListener('click', () => (files ? save() : prepare()));
+})();
+</script>
+{% endblock %}
