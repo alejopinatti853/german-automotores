@@ -344,6 +344,77 @@ class UsefulExtrasTestCase(TestCase):
         self.assertContains(response, 'Tomamos tu usado.')
 
 
+class MarketplaceHelpTestCase(TestCase):
+    def setUp(self):
+        from django.contrib.auth.models import User
+        self.client.force_login(User.objects.create_superuser('mk', 'mk@m.com', 'x'))
+        self.brand = Brand.objects.create(name='Toyota')
+        self.car = Vehicle.objects.create(brand=self.brand, model_name='Hilux', version='SRV', year=2022, mileage=30000,
+                                          price=Decimal('30000'), currency='USD', body_type='PICKUP', color='Blanco',
+                                          safety_equipment='6 airbags')
+
+    def _get(self, vehicle):
+        return self.client.get(reverse('admin:vehicles_vehicle_marketplace', args=[vehicle.pk]))
+
+    def test_fields_ready_to_copy(self):
+        response = self._get(self.car)
+        self.assertContains(response, 'data-copy="30000"', count=2)  # kilómetros y precio, sin puntos
+        self.assertContains(response, 'data-copy="', count=4)  # el resto se elige de una lista
+        self.assertContains(response, 'US$ 30.000')
+        self.assertContains(response, 'revisá que Facebook no lo tome como pesos')
+        self.assertContains(response, 'facebook.com/marketplace/create/vehicle')
+
+    def test_description_has_no_links_or_hashtags_and_names_the_agency(self):
+        text = self._get(self.car).context['description']
+        self.assertNotIn('http', text)
+        self.assertNotIn('#', text)
+        self.assertIn('- 6 airbags', text)
+        self.assertIn('agencia de Río Cuarto', text)
+        self.assertIn('+54 9 358 415-6833', text)
+
+    def test_financing_off_is_not_mentioned(self):
+        from apps.vehicles.models import FinancingTerms
+        self.assertIn('Anticipo desde', self._get(self.car).context['description'])
+        terms = FinancingTerms.load()
+        terms.enabled = False
+        terms.save()
+        self.addCleanup(setattr, FinancingTerms, '_cache', None)
+        self.assertNotIn('Anticipo', self._get(self.car).context['description'])
+
+    def test_third_party_photos_are_left_out(self):
+        from apps.vehicles.models import VehicleImage
+        own = VehicleImage.objects.create(vehicle=self.car, external_url='https://example.com/a.jpg')
+        VehicleImage.objects.create(vehicle=self.car, external_url='https://example.com/b.jpg', credit='Otro, CC BY')
+        response = self._get(self.car)
+        self.assertEqual(response.context['photos'], [own])
+        self.assertContains(response, 'ilustrativa')
+
+    def test_photo_limit(self):
+        from apps.vehicles.models import VehicleImage
+        for i in range(22):
+            VehicleImage.objects.create(vehicle=self.car, external_url=f'https://example.com/{i}.jpg', order=i)
+        self.assertEqual(len(self._get(self.car).context['photos']), 20)
+
+    def test_moto_has_no_body_field(self):
+        moto = Vehicle.objects.create(brand=self.brand, model_name='Tornado', year=2020, mileage=1, price=Decimal('1'),
+                                      body_type='MOTO_ENDURO', displacement=250)
+        fields = {f['label']: f['value'] for f in self._get(moto).context['fields']}
+        self.assertEqual(fields['Tipo de vehículo'], 'Motocicleta')
+        self.assertNotIn('Carrocería', fields)
+
+    def test_sold_warns_and_login_is_required(self):
+        self.car.status = 'SOLD'
+        self.car.save()
+        self.assertContains(self._get(self.car), 'figura como vendida')
+        self.client.logout()
+        self.assertEqual(self._get(self.car).status_code, 302)
+
+    def test_linked_from_vehicle_and_social_pages(self):
+        url = reverse('admin:vehicles_vehicle_marketplace', args=[self.car.pk])
+        for name in ('admin:vehicles_vehicle_change', 'admin:vehicles_vehicle_story'):
+            self.assertContains(self.client.get(reverse(name, args=[self.car.pk])), url)
+
+
 class MobileAdminTestCase(TestCase):
     def setUp(self):
         from django.contrib.auth.models import User

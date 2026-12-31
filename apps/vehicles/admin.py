@@ -163,6 +163,13 @@ class FichaFilter(admin.SimpleListFilter):
         return queryset
 
 
+def _agency_whatsapp():
+    """Número de la agencia con espacios, para leerlo: +54 9 358 415-6833."""
+    import re
+    from django.conf import settings
+    return '+' + re.sub(r'^(\d{2})(\d)(\d{3})(\d{3})(\d+)$', r'\1 \2 \3 \4-\5', settings.DEALERSHIP_WHATSAPP)
+
+
 STATUS_TABS = [('', 'Todos'), ('AVAILABLE', 'Disponibles'), ('RESERVED', 'Reservados'), ('SOLD', 'Vendidos')]
 
 
@@ -252,6 +259,8 @@ class VehicleAdmin(admin.ModelAdmin):
             path('<int:pk>/redes/', self.admin_site.admin_view(self.story_view), name='vehicles_vehicle_story'),
             path('<int:pk>/redes/foto/<int:image_id>/', self.admin_site.admin_view(self.story_photo),
                  name='vehicles_vehicle_story_photo'),
+            path('<int:pk>/marketplace/', self.admin_site.admin_view(self.marketplace_view),
+                 name='vehicles_vehicle_marketplace'),
         ]
         return extra + super().get_urls()
 
@@ -299,15 +308,92 @@ class VehicleAdmin(admin.ModelAdmin):
             lines.append(f'{vehicle.get_highlight_display()}.')
         lines.append('Tomamos tu usado.')
         lines.append('')
-        import re
-        wa = re.sub(r'^(\d{2})(\d)(\d{3})(\d{3})(\d+)$', r'\1 \2 \3 \4-\5', settings.DEALERSHIP_WHATSAPP)
-        lines.append(f'Consultas por WhatsApp: +{wa}')
+        lines.append(f'Consultas por WhatsApp: {_agency_whatsapp()}')
         lines.append(f'Fotos y ficha completa: {request.build_absolute_uri(vehicle.get_absolute_url())}')
         lines.append(f'{settings.DEALERSHIP_STREET}, Río Cuarto')
         lines.append('')
         tags = ['#GermanAutomotores', '#RioCuarto', '#' + ''.join(vehicle.brand.name.split()),
                 '#' + ''.join(vehicle.model_name.split()), '#0km' if vehicle.condition == Vehicle.Condition.CERO_KM else '#AutosUsados']
         lines.append(' '.join(tags))
+        return '\n'.join(lines)
+
+    # --- Ayuda para Facebook Marketplace --------------------------------------
+    # No publica nada: ordena los datos como los pide el formulario de Facebook para copiarlos a mano.
+
+    MARKETPLACE_URL = 'https://www.facebook.com/marketplace/create/vehicle'
+    MARKETPLACE_MAX_PHOTOS = 20
+
+    def marketplace_view(self, request, pk):
+        vehicle = get_object_or_404(Vehicle.objects.select_related('brand').prefetch_related('images'), pk=pk)
+        if not self.has_view_permission(request, vehicle):
+            raise Http404
+        images = sorted(vehicle.images.all(), key=lambda i: (not i.is_cover, i.order, i.pk))
+        # Las fotos con crédito son ilustrativas (de terceros): no muestran la unidad que se vende
+        own = [i for i in images if i.best_url and not i.credit]
+        context = {
+            **self.admin_site.each_context(request),
+            'title': 'Publicar en Marketplace',
+            'subtitle': vehicle.title,
+            'opts': self.model._meta,
+            'vehicle': vehicle,
+            'photos': own[:self.MARKETPLACE_MAX_PHOTOS],
+            'max_photos': self.MARKETPLACE_MAX_PHOTOS,
+            'extra_photos': len(own) > self.MARKETPLACE_MAX_PHOTOS,
+            'third_party_photos': sum(1 for i in images if i.credit),
+            'marketplace_url': self.MARKETPLACE_URL,
+            'fields': self.marketplace_fields(vehicle),
+            'description': self.marketplace_description(vehicle),
+        }
+        return TemplateResponse(request, 'admin/vehicles/vehicle/marketplace.html', context)
+
+    @staticmethod
+    def marketplace_fields(vehicle):
+        """Datos del formulario de Facebook. Con 'to_copy' se escriben; sin 'to_copy' se eligen de una lista."""
+        usd = vehicle.currency == Vehicle.Currency.USD
+        price, km = str(int(vehicle.price)), str(vehicle.mileage)
+        fields = [
+            {'label': 'Tipo de vehículo', 'value': 'Motocicleta' if vehicle.is_moto else 'Auto o camioneta'},
+            {'label': 'Año', 'value': str(vehicle.year)},
+            {'label': 'Marca', 'value': vehicle.brand.name, 'to_copy': vehicle.brand.name},
+            {'label': 'Modelo', 'value': vehicle.model_name, 'to_copy': vehicle.model_name},
+            {'label': 'Kilometraje', 'value': f'{vehicle.formatted_km} km', 'to_copy': km},
+            {'label': 'Precio', 'value': f'{vehicle.price_symbol} {vehicle.formatted_price}', 'to_copy': price,
+             'note': 'Está en dólares: revisá que Facebook no lo tome como pesos.' if usd else ''},
+        ]
+        if not vehicle.is_moto:
+            fields.append({'label': 'Carrocería', 'value': vehicle.get_body_type_display()})
+        fields += [
+            {'label': 'Color exterior', 'value': vehicle.color, 'missing': not vehicle.color},
+            {'label': 'Combustible', 'value': vehicle.get_fuel_type_display()},
+            {'label': 'Transmisión', 'value': vehicle.get_transmission_display()},
+        ]
+        return fields
+
+    @staticmethod
+    def marketplace_description(vehicle):
+        """Descripción para Marketplace: sin links ni hashtags, y dice que vende una agencia."""
+        from django.conf import settings
+        lines = [f'{vehicle.title} {vehicle.year}', ' | '.join(vehicle.key_specs)]
+        if vehicle.version and vehicle.version not in vehicle.title:
+            lines.append(f'Versión: {vehicle.version}')
+        for label, value in (('Motor', vehicle.engine), ('Tracción', vehicle.get_traction_display()), ('Color', vehicle.color)):
+            if value:
+                lines.append(f'{label}: {value}')
+        if vehicle.highlight:
+            lines.append(f'{vehicle.get_highlight_display()}.')
+        text = (vehicle.description or vehicle.short_description).strip()
+        if text:
+            lines += ['', text]
+        equipment = vehicle.safety_list + vehicle.comfort_list
+        if equipment:
+            lines += ['', 'Equipamiento:'] + [f'- {item}' for item in equipment]
+        lines += ['', f'Precio contado: {vehicle.price_symbol} {vehicle.formatted_price}']
+        if FinancingTerms.load().enabled:
+            lines.append(f'Anticipo desde {vehicle.price_symbol} {vehicle.formatted_min_down_payment} y el resto en cuotas fijas.')
+        lines += ['Tomamos tu usado.', '',
+                  f'Vende {settings.DEALERSHIP_NAME}, agencia de Río Cuarto.',
+                  f'{settings.DEALERSHIP_STREET}, Río Cuarto',
+                  f'WhatsApp: {_agency_whatsapp()}']
         return '\n'.join(lines)
 
     def story_photo(self, request, pk, image_id):

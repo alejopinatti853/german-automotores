@@ -1,0 +1,4 @@
+<nav class="ga-tabs" aria-label="Dónde publicar">
+    <a href="{% url 'admin:vehicles_vehicle_story' vehicle.pk %}"{% if active == 'redes' %} class="is-active" aria-current="page"{% endif %}>Redes</a>
+    <a href="{% url 'admin:vehicles_vehicle_marketplace' vehicle.pk %}"{% if active == 'marketplace' %} class="is-active" aria-current="page"{% endif %}>Marketplace</a>
+</nav>
